@@ -421,30 +421,30 @@ export default function VerifyEmailPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-linear-to-br from-blue-50 via-blue-50 to-blue-50">
+    <div className="min-h-screen w-full flex bg-background">
       {/* Left Side - Illustration */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
         <div className="w-full h-full flex items-center justify-center relative">
-          <div className="absolute inset-0 bg-linear-to-br from-blue-300 to-blue-50" />
-          <div className="absolute top-20 left-20 w-32 h-32 bg-yellow-200 rounded-full opacity-30 animate-pulse" />
-          <div className="absolute bottom-32 right-16 w-24 h-24 bg-blue-200 rounded-full opacity-40 animate-pulse delay-1000" />
-          <div className="absolute top-1/2 left-8 w-16 h-16 bg-green-200 rounded-full opacity-35 animate-bounce delay-2000" />
+          <div className="absolute inset-0 bg-linear-to-br from-blue-100 to-blue-50 dark:from-blue-950 dark:to-background" />
+          <div className="absolute top-20 left-20 w-32 h-32 bg-yellow-200 dark:bg-yellow-500/20 rounded-full opacity-30 animate-pulse" />
+          <div className="absolute bottom-32 right-16 w-24 h-24 bg-blue-200 dark:bg-blue-500/20 rounded-full opacity-40 animate-pulse delay-1000" />
+          <div className="absolute top-1/2 left-8 w-16 h-16 bg-green-200 dark:bg-green-500/20 rounded-full opacity-35 animate-bounce delay-2000" />
 
           <div className="relative z-10 text-center">
-            <div className="w-72 h-72 bg-white rounded-full flex items-center justify-center relative overflow-hidden shadow-2xl mb-8">
+            <div className="w-72 h-72 bg-white dark:bg-card rounded-full flex items-center justify-center relative overflow-hidden shadow-2xl mb-8">
               <div className="text-8xl animate-bounce">📬</div>
               <div className="absolute top-4 left-8 text-3xl animate-pulse opacity-70">✨</div>
               <div className="absolute top-12 right-6 text-2xl animate-bounce delay-300 opacity-80">⭐</div>
               <div className="absolute bottom-8 left-6 text-2xl animate-pulse delay-500 opacity-70">📨</div>
               <div className="absolute bottom-4 right-8 text-3xl animate-bounce delay-700 opacity-80">🔐</div>
-              <div className="absolute inset-4 border-2 border-blue-200 rounded-full opacity-40" />
-              <div className="absolute inset-8 border-2 border-purple-200 rounded-full opacity-50" />
+              <div className="absolute inset-4 border-2 border-blue-200 dark:border-blue-800 rounded-full opacity-40" />
+              <div className="absolute inset-8 border-2 border-purple-200 dark:border-purple-800 rounded-full opacity-50" />
             </div>
 
             <h2 className="text-3xl font-bold bg-linear-to-r from-blue-600 via-blue-500 to-blue-400 bg-clip-text text-transparent mb-4">
               Verify & Celebrate
             </h2>
-            <p className="text-lg text-gray-600 max-w-sm">
+            <p className="text-lg text-muted-foreground max-w-sm">
               Secure your vendor account in just one step and start delighting customers.
             </p>
           </div>
@@ -455,51 +455,51 @@ export default function VerifyEmailPage() {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center space-x-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-4">
+            <div className="inline-flex items-center space-x-2 bg-blue-100/30 dark:bg-blue-950 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-full text-sm font-medium mb-4">
               <Gift className="w-4 h-4" />
               <span>Email Confirmation</span>
             </div>
 
-            <h1 className="text-3xl font-bold text-gray-800 mb-2">Verify Email</h1>
-            <p className="text-gray-600">
+            <h1 className="text-3xl font-bold text-foreground mb-2">Verify Email</h1>
+            <p className="text-muted-foreground">
               Enter the verification code we sent to your inbox to activate your account.
             </p>
           </div>
 
           <form
             onSubmit={handleVerify}
-            className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100"
+            className="bg-card rounded-2xl shadow-xl p-8 border border-border"
           >
             <div className="space-y-6">
               <div className="space-y-2">
-                <label htmlFor="email" className="text-sm font-medium text-gray-700">
+                <label htmlFor="email" className="text-sm font-medium text-foreground">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <input
                     type="email"
                     id="email"
                     value={email}
                     readOnly
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+                    className="w-full pl-10 pr-4 py-3 border border-input rounded-lg bg-muted text-muted-foreground focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200"
                     placeholder="you@example.com"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="code" className="text-sm font-medium text-gray-700">
+                <label htmlFor="code" className="text-sm font-medium text-foreground">
                   Verification Code
                 </label>
                 <div className="relative">
-                  <ShieldCheck className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <ShieldCheck className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                   <input
                     type="text"
                     id="code"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 tracking-[0.4em] text-center"
+                    className="w-full pl-10 pr-4 py-3 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:border-transparent transition-all duration-200 tracking-[0.4em] text-center"
                     placeholder="123456"
                     maxLength={6}
                   />
@@ -524,7 +524,7 @@ export default function VerifyEmailPage() {
                 )}
               </Button>
 
-              <p className="text-center text-sm text-gray-500">
+              <p className="text-center text-sm text-muted-foreground">
                 Didn’t get the code?{" "}
                 <button
                   type="button"
@@ -534,7 +534,7 @@ export default function VerifyEmailPage() {
                       description: "Resend verification is coming soon.",
                     })
                   }
-                  className="text-blue-600 hover:text-blue-800 font-semibold transition-colors duration-200"
+                  className="text-primary hover:brightness-125 font-semibold transition-colors duration-200"
                 >
                   Resend
                 </button>
@@ -545,7 +545,7 @@ export default function VerifyEmailPage() {
           <div className="text-center mt-6">
             <button
               onClick={() => router.push("/")}
-              className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 transition-colors duration-200"
+              className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors duration-200"
             >
               <Home className="w-4 h-4 mr-1" />
               Back to Home
