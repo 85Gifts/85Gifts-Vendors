@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Package,
-  Plus,
   Edit,
   Trash2,
   Search,
@@ -17,6 +16,10 @@ import { useToast } from "../ui/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import ProductForm from "@/components/ProductForm"
+import {
+  BulkProductUpload,
+  BulkUploadPanelSlot,
+} from "@/components/products/BulkProductUpload"
 import { useCategories } from "@/hooks/useCategories"
 import {
   productPrice,
@@ -257,7 +260,6 @@ export default function ProductsTab() {
       label: 'Total Products',
       value: productsLoading ? 'Loading...' : productStats.totalProducts.toString(),
       icon: Package,
-      hasButton: true,
     },
     {
       id: 'active-products',
@@ -329,6 +331,7 @@ export default function ProductsTab() {
   }
 
   return (
+    <BulkProductUpload onImported={fetchProducts} onAddProduct={onAddProductClick}>
     <div className="space-y-6">
       {/* Stats Grid - Desktop / Carousel - Mobile */}
       <div className="relative">
@@ -338,7 +341,7 @@ export default function ProductsTab() {
             const Icon = card.icon
             return (
               <div key={card.id} className="bg-card border border-border rounded-xl p-6 text-foreground">
-                <div className={`flex items-center justify-between ${card.hasButton ? 'mb-4' : ''}`}>
+                <div className="flex items-center justify-between">
                   <div>
                     <p className="text-muted-foreground text-sm">
                       {card.label}
@@ -353,20 +356,6 @@ export default function ProductsTab() {
                   </div>
                   <Icon className="w-8 h-8 text-primary" />
                 </div>
-                {card.hasButton && (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      onClick={onAddProductClick}
-                      data-tour-id="products-add"
-                      size="sm"
-                      className="flex items-center gap-2"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add New Product
-                    </Button>
-                  </div>
-                )}
               </div>
             )
           })}
@@ -382,7 +371,7 @@ export default function ProductsTab() {
             onTouchEnd={handleTouchEnd}
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
           >
-            {statsCards.map((card, index) => {
+            {statsCards.map((card) => {
               const Icon = card.icon
               return (
                 <div
@@ -404,22 +393,6 @@ export default function ProductsTab() {
                         </p>
                       </div>
                       <Icon className="w-8 h-8 text-primary" />
-                    </div>
-                    <div className="flex gap-2 h-[32px]">
-                      {card.hasButton ? (
-                        <Button
-                          type="button"
-                          onClick={onAddProductClick}
-                          data-tour-id="products-add"
-                          size="sm"
-                          className="flex items-center gap-2"
-                        >
-                          <Plus className="w-4 h-4" />
-                          Add New Product
-                        </Button>
-                      ) : (
-                        <div></div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -468,6 +441,8 @@ export default function ProductsTab() {
           </div>
         </div>
       </div>
+
+      <BulkUploadPanelSlot />
 
         {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
@@ -675,6 +650,7 @@ export default function ProductsTab() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </BulkProductUpload>
   )
 }
 
