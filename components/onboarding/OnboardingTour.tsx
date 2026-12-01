@@ -72,6 +72,19 @@ export function OnboardingTour() {
         })
         popover.footer.prepend(top)
         popover.footer.appendChild(dots)
+
+        popover.wrapper.querySelector('.of85-cancel')?.remove()
+        const cancel = document.createElement('button')
+        cancel.type = 'button'
+        cancel.className = 'of85-cancel'
+        cancel.setAttribute('aria-label', 'Cancel tour')
+        cancel.textContent = 'Cancel'
+        cancel.addEventListener('click', (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          stop()
+        })
+        popover.wrapper.appendChild(cancel)
       },
       showButtons: ['next', 'previous', 'close'],
       showProgress: true,

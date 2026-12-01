@@ -181,7 +181,7 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
   const handleCoverImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const validationError = validateImageFile(file, 10)
+    const validationError = validateImageFile(file, 20)
     if (validationError) {
       toast({ title: "Invalid image", description: validationError, variant: "destructive" })
       e.target.value = ""
@@ -808,7 +808,7 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
                       />
                     </label>
                     <p className="text-xs text-muted-foreground mt-1">
-                      JPG, PNG, GIF, WebP. Max 10MB.
+                      JPG, PNG, GIF, WebP. Max 20MB.
                     </p>
                     {values.coverImageUrl && (
                       <div className="mt-3 relative inline-block">

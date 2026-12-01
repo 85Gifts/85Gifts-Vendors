@@ -160,7 +160,7 @@ export default function ProductForm({ product = null, isEdit = false, onclose, o
 
     // Validate each file
     for (const file of filesArray) {
-      const validationError = validateImageFile(file, 10);
+      const validationError = validateImageFile(file, 20);
       if (validationError) {
         setError(validationError);
         return;
@@ -473,7 +473,7 @@ export default function ProductForm({ product = null, isEdit = false, onclose, o
               />
             </label>
             <p className="text-xs text-muted-foreground mt-1">
-              Supported formats: JPG, PNG, GIF, WebP. Max 10MB per image.
+              Supported formats: JPG, PNG, GIF, WebP. Max 20MB per image.
             </p>
           </div>
 

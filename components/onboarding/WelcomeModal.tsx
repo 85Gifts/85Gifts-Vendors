@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Compass, Play, X } from 'lucide-react'
+import { Compass, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTour } from './TourContext'
 
@@ -27,16 +27,8 @@ export function WelcomeModal() {
             role="dialog"
             aria-modal="true"
             aria-label="Welcome to OmniFlow85"
-            className="relative w-full max-w-md rounded-2xl border bg-card p-8 text-center text-card-foreground shadow-2xl"
+            className="w-full max-w-md rounded-2xl border bg-card p-8 text-center text-card-foreground shadow-2xl"
           >
-            <button
-              type="button"
-              onClick={dismissWelcome}
-              className="absolute top-3 right-3 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              aria-label="Cancel"
-            >
-              <X className="h-4 w-4" />
-            </button>
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
               <Compass className="h-7 w-7 text-primary" />
             </div>
