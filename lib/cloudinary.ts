@@ -1,6 +1,7 @@
 /**
- * Cloudinary service for uploading images
- * This service handles image uploads to Cloudinary
+ * Cloudinary uploads go directly from the browser.
+ * `/api/upload` only returns a signature (or unsigned preset) so large images
+ * are not proxied through the Vercel function.
  */
 
 export interface CloudinaryUploadResponse {
@@ -12,30 +13,108 @@ export interface CloudinaryUploadResponse {
   resource_type: string;
 }
 
+type UploadAuth =
+  | {
+      mode: 'signed';
+      cloudName: string;
+      apiKey: string;
+      timestamp: number;
+      signature: string;
+      folder: string;
+    }
+  | {
+      mode: 'unsigned';
+      cloudName: string;
+      uploadPreset: string;
+      folder: string;
+    };
+
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+
+let pendingAuth: Promise<UploadAuth> | null = null;
+
+function cloudinaryErrorMessage(data: unknown): string {
+  if (!data || typeof data !== 'object') return 'Failed to upload image';
+  const error = (data as { error?: unknown }).error;
+  if (typeof error === 'string' && error) return error;
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof (error as { message: unknown }).message === 'string'
+  ) {
+    return (error as { message: string }).message;
+  }
+  return 'Failed to upload image';
+}
+
+async function requestUploadAuth(): Promise<UploadAuth> {
+  const response = await fetch('/api/upload', { method: 'POST' });
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message = cloudinaryErrorMessage(data);
+    throw new Error(
+      message === 'Failed to upload image' ? 'Could not start image upload' : message
+    );
+  }
+
+  return data as UploadAuth;
+}
+
+function getUploadAuth(): Promise<UploadAuth> {
+  if (!pendingAuth) {
+    pendingAuth = requestUploadAuth().finally(() => {
+      pendingAuth = null;
+    });
+  }
+  return pendingAuth;
+}
+
 /**
- * Upload a single image file to Cloudinary via our API
+ * Upload a single image file directly to Cloudinary.
  * @param file - The image file to upload
  * @returns Promise with the uploaded image URL
  */
-export async function uploadImageToCloudinary(
-  file: File
-): Promise<string> {
+export async function uploadImageToCloudinary(file: File): Promise<string> {
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const response = await fetch('/api/upload', {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Upload failed' }));
-      throw new Error(error.error || error.message || 'Failed to upload image');
+    if (!file.type.startsWith('image/')) {
+      throw new Error('File must be an image');
     }
 
-    const data = await response.json();
-    return data.secure_url || data.url;
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new Error('File size must be less than 20MB');
+    }
+
+    const auth = await getUploadAuth();
+    const body = new FormData();
+    body.append('file', file);
+    body.append('folder', auth.folder);
+
+    if (auth.mode === 'signed') {
+      body.append('api_key', auth.apiKey);
+      body.append('timestamp', String(auth.timestamp));
+      body.append('signature', auth.signature);
+    } else {
+      body.append('upload_preset', auth.uploadPreset);
+    }
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${auth.cloudName}/image/upload`,
+      { method: 'POST', body }
+    );
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(cloudinaryErrorMessage(data));
+    }
+
+    const secureUrl = (data as { secure_url?: string } | null)?.secure_url;
+    if (!secureUrl) {
+      throw new Error('Upload did not return an image URL');
+    }
+
+    return secureUrl;
   } catch (error) {
     console.error('Error uploading image to Cloudinary:', error);
     throw error;
@@ -51,10 +130,8 @@ export async function uploadMultipleImagesToCloudinary(
   files: File[]
 ): Promise<string[]> {
   try {
-    // Upload all files in parallel
-    const uploadPromises = files.map(file => uploadImageToCloudinary(file));
-    const urls = await Promise.all(uploadPromises);
-    return urls;
+    const uploadPromises = files.map((file) => uploadImageToCloudinary(file));
+    return await Promise.all(uploadPromises);
   } catch (error) {
     console.error('Error uploading multiple images to Cloudinary:', error);
     throw error;
@@ -71,12 +148,10 @@ export function validateImageFile(
   file: File,
   maxSizeMB: number = 5
 ): string | null {
-  // Check file type
   if (!file.type.startsWith('image/')) {
     return 'File must be an image';
   }
 
-  // Check file size
   const maxSizeBytes = maxSizeMB * 1024 * 1024;
   if (file.size > maxSizeBytes) {
     return `Image size must be less than ${maxSizeMB}MB`;
@@ -84,4 +159,3 @@ export function validateImageFile(
 
   return null;
 }
-

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Calendar, Clock, MapPin, ArrowLeft, Save, Plus, Trash2, Image, Tag, ArrowRight, ChevronLeft, Upload, X, Info } from "lucide-react"
 import { useToast } from "../ui/use-toast"
@@ -51,6 +51,8 @@ type EventFormProps = {
   initialTiers?: Tier[]
 }
 
+const emptyTier: Tier = { name: "", description: "", price: "", capacity: "", type: "general" }
+
 const defaultValues: EventFormValues = {
   title: "",
   category: "",
@@ -75,6 +77,76 @@ const defaultValues: EventFormValues = {
   country: "",
   coverImageUrl: "",
   tags: "",
+}
+
+type EventDraft = {
+  version: 1
+  currentStep: number
+  values: EventFormValues
+  tiers: Tier[]
+}
+
+function draftStorageKey(): string {
+  const vendorId = Cookies.get("vendorId") || "anon"
+  return `event-draft:${vendorId}`
+}
+
+function isPristine(step: number, formValues: EventFormValues, formTiers: Tier[]): boolean {
+  if (step !== 1) return false
+  const valuesMatch = (Object.keys(defaultValues) as (keyof EventFormValues)[]).every(
+    (key) => formValues[key] === defaultValues[key]
+  )
+  if (!valuesMatch) return false
+  if (formTiers.length !== 1) return false
+  return (Object.keys(emptyTier) as (keyof Tier)[]).every(
+    (key) => formTiers[0][key] === emptyTier[key]
+  )
+}
+
+function sanitizeTier(tier: Partial<Tier> | null | undefined): Tier {
+  const type = tier?.type === "vip" || tier?.type === "vvip" || tier?.type === "general" ? tier.type : "general"
+  return {
+    name: typeof tier?.name === "string" ? tier.name : "",
+    description: typeof tier?.description === "string" ? tier.description : "",
+    price: typeof tier?.price === "string" ? tier.price : "",
+    capacity: typeof tier?.capacity === "string" ? tier.capacity : "",
+    type,
+  }
+}
+
+function readDraft(): EventDraft | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = localStorage.getItem(draftStorageKey())
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<EventDraft>
+    if (parsed.version !== 1 || !parsed.values || !Array.isArray(parsed.tiers)) return null
+    const step = Number(parsed.currentStep)
+    if (!Number.isInteger(step) || step < 1 || step > 5) return null
+    const values = { ...defaultValues }
+    for (const key of Object.keys(defaultValues) as (keyof EventFormValues)[]) {
+      const incoming = parsed.values[key]
+      if (typeof incoming === "string") values[key] = incoming
+    }
+    const tiers = parsed.tiers.map((tier) => sanitizeTier(tier))
+    return {
+      version: 1,
+      currentStep: step,
+      values,
+      tiers: tiers.length > 0 ? tiers : [{ ...emptyTier }],
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(draft: Omit<EventDraft, "version">): void {
+  const payload: EventDraft = { version: 1, ...draft }
+  localStorage.setItem(draftStorageKey(), JSON.stringify(payload))
+}
+
+function clearDraft(): void {
+  localStorage.removeItem(draftStorageKey())
 }
 
 const steps = [
@@ -112,11 +184,15 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
     if (props.initialTiers && props.initialTiers.length > 0) {
       return props.initialTiers
     }
-    return [{ name: "", description: "", price: "", capacity: "", type: "general" }]
+    return [{ ...emptyTier }]
   })
   
   const [submitting, setSubmitting] = useState(false)
   const [uploadingCoverImage, setUploadingCoverImage] = useState(false)
+  const [draftHydrated, setDraftHydrated] = useState(props.mode === "edit")
+  const [hasDraft, setHasDraft] = useState(false)
+  const draftClearedRef = useRef(false)
+  const isCreate = props.mode !== "edit"
 
   // Update values when props change (for edit mode when data loads asynchronously)
   useEffect(() => {
@@ -139,6 +215,33 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
       setTiers(props.initialTiers)
     }
   }, [props.initialTiers])
+
+  useEffect(() => {
+    if (!isCreate) return
+    const draft = readDraft()
+    if (draft) {
+      setValues(draft.values)
+      setTiers(draft.tiers)
+      setCurrentStep(draft.currentStep)
+      setHasDraft(true)
+    }
+    setDraftHydrated(true)
+  }, [isCreate])
+
+  useEffect(() => {
+    if (!isCreate || !draftHydrated || draftClearedRef.current) return
+    const handle = window.setTimeout(() => {
+      if (draftClearedRef.current) return
+      if (isPristine(currentStep, values, tiers)) {
+        clearDraft()
+        setHasDraft(false)
+        return
+      }
+      writeDraft({ currentStep, values, tiers })
+      setHasDraft(true)
+    }, 300)
+    return () => window.clearTimeout(handle)
+  }, [isCreate, draftHydrated, currentStep, values, tiers])
 
   // Validation for each step (step 4 optional when event is free — step 4 is skipped)
   const isFreeEvent = tiers.length > 0 && tiers.every((t) => t.price === "0" || Number(t.price) === 0)
@@ -334,6 +437,11 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
           `Failed to ${isEdit ? "update" : "create"} event`
         )
       }
+      if (!isEdit) {
+        draftClearedRef.current = true
+        clearDraft()
+        setHasDraft(false)
+      }
       toast({
         title: isEdit ? "Event updated" : "Event scheduled",
         description: isEdit
@@ -353,6 +461,23 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
     }
   }
 
+  const discardDraft = () => {
+    draftClearedRef.current = false
+    clearDraft()
+    setValues(defaultValues)
+    setTiers([{ ...emptyTier }])
+    setCurrentStep(1)
+    setHasDraft(false)
+    toast({
+      title: "Draft discarded",
+      description: "You can start a new event from the beginning.",
+    })
+  }
+
+  if (isCreate && !draftHydrated) {
+    return <div className="min-h-screen bg-background" />
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-3xl mx-auto py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
@@ -365,6 +490,15 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
+          {isCreate && hasDraft && (
+            <button
+              type="button"
+              onClick={discardDraft}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Discard draft
+            </button>
+          )}
         </div>
 
         <div className="bg-card rounded-xl shadow-sm border dark:border-border overflow-hidden">
@@ -375,6 +509,8 @@ export default function EventForm(props: EventFormProps = {}): React.ReactElemen
             <p className="text-sm text-muted-foreground mt-1">
               {props.mode === "edit" 
                 ? "Update your event details below." 
+                : hasDraft
+                ? "Your progress is saved on this device. Leave and come back to continue."
                 : "Create an experience that matches your brand's vibe."}
             </p>
           </div>
