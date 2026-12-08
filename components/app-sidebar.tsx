@@ -11,6 +11,7 @@ import {
   Store,
   Boxes,
   Megaphone,
+  Code2,
   ChevronRight,
 } from "lucide-react"
 
@@ -42,6 +43,7 @@ const productChildren = [
 ]
 
 const adsItem = { title: "Ads", url: "/dashboard/ads", icon: Megaphone, tourId: "side-ads" }
+const developerItem = { title: "Developer", url: "/dashboard/developer", icon: Code2, tourId: "side-developer" }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
@@ -148,6 +150,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <Link href={adsItem.url}>
                     <Megaphone />
                     <span>{adsItem.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem data-tour-id={developerItem.tourId}>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={developerItem.title}
+                  isActive={isActive(developerItem.url)}
+                >
+                  <Link href={developerItem.url}>
+                    <Code2 />
+                    <span>{developerItem.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

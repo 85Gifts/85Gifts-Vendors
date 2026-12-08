@@ -14,6 +14,7 @@ const titles: Record<string, string> = {
   "/dashboard/products": "Products",
   "/dashboard/storefronts": "Storefronts",
   "/dashboard/ads": "Ads",
+  "/dashboard/developer": "Developer",
   "/dashboard/transactions": "Transactions",
   "/inventory": "Inventory",
 }
