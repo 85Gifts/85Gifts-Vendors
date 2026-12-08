@@ -89,10 +89,10 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-transactions',
-    route: '/dashboard/transactions',
-    target: '[data-tour-id="side-transactions"]',
+    route: '/dashboard',
+    target: '[data-tour-id="dash-transactions"]',
     title: 'All Payments',
-    body: 'Every booking and payout, tracked in one place.',
+    body: 'Open your full transaction history from the dashboard.',
   },
   {
     id: 'transactions-table',

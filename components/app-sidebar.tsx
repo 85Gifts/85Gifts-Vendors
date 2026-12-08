@@ -11,7 +11,7 @@ import {
   Store,
   Boxes,
   Megaphone,
-  History,
+  ChevronRight,
 } from "lucide-react"
 
 import { NavUser } from "@/components/nav-user"
@@ -23,22 +23,38 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 
 const navItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, tourId: "side-dashboard" },
   { title: "Events", url: "/dashboard/events", icon: CalendarDays, tourId: "side-events" },
-  { title: "Products", url: "/dashboard/products", icon: Package, tourId: "side-products" },
+]
+
+const productChildren = [
   { title: "Storefronts", url: "/dashboard/storefronts", icon: Store, tourId: "side-storefronts" },
   { title: "Inventory", url: "/inventory", icon: Boxes, tourId: "side-inventory" },
-  { title: "Ads", url: "/dashboard/ads", icon: Megaphone, tourId: "side-ads" },
-  { title: "Transactions", url: "/dashboard/transactions", icon: History, tourId: "side-transactions" },
 ]
+
+const adsItem = { title: "Ads", url: "/dashboard/ads", icon: Megaphone, tourId: "side-ads" }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
+  const productsSectionActive =
+    pathname.startsWith("/dashboard/products") ||
+    pathname.startsWith("/dashboard/storefronts") ||
+    pathname === "/inventory" ||
+    pathname.startsWith("/inventory/")
+  const [productsOpen, setProductsOpen] = React.useState(productsSectionActive)
+
+  React.useEffect(() => {
+    if (productsSectionActive) setProductsOpen(true)
+  }, [productsSectionActive])
 
   const isActive = (url: string) =>
     url === "/dashboard" ? pathname === url : pathname.startsWith(url)
@@ -88,6 +104,53 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </SidebarMenuItem>
                 )
               })}
+
+              <SidebarMenuItem data-tour-id="side-products">
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Products"
+                  isActive={productsSectionActive}
+                  className="pr-8"
+                >
+                  <Link href="/dashboard/products">
+                    <Package />
+                    <span>Products</span>
+                  </Link>
+                </SidebarMenuButton>
+                <SidebarMenuAction
+                  aria-label={productsOpen ? "Hide product links" : "Show product links"}
+                  aria-expanded={productsOpen}
+                  onClick={() => setProductsOpen((open) => !open)}
+                >
+                  <ChevronRight className={productsOpen ? "rotate-90 transition-transform" : "transition-transform"} />
+                </SidebarMenuAction>
+                {productsOpen && (
+                  <SidebarMenuSub>
+                    {productChildren.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <SidebarMenuSubItem key={item.title} data-tour-id={item.tourId}>
+                          <SidebarMenuSubButton asChild isActive={isActive(item.url)}>
+                            <Link href={item.url}>
+                              <Icon />
+                              <span>{item.title}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      )
+                    })}
+                  </SidebarMenuSub>
+                )}
+              </SidebarMenuItem>
+
+              <SidebarMenuItem data-tour-id={adsItem.tourId}>
+                <SidebarMenuButton asChild tooltip={adsItem.title} isActive={isActive(adsItem.url)}>
+                  <Link href={adsItem.url}>
+                    <Megaphone />
+                    <span>{adsItem.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

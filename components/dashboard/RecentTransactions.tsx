@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import {
   History,
   ArrowUpRight,
@@ -55,11 +56,16 @@ export default function RecentTransactions({
 }: RecentTransactionsProps) {
   return (
     <div className="bg-card rounded-xl shadow-sm border dark:border-border">
-      <div className="p-6 border-b dark:border-border">
+      <div className="p-6 border-b dark:border-border flex items-center justify-between gap-3">
         <h3 className="text-lg font-semibold flex items-center gap-2 dark:text-white">
           <History className="w-5 h-5" />
           Recent Transactions
         </h3>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/dashboard/transactions" data-tour-id="dash-transactions">
+            See more
+          </Link>
+        </Button>
       </div>
       <div className="overflow-x-auto">
         {loading ? (
