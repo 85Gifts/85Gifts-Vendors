@@ -32,20 +32,6 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Watch how your earnings grow over time.',
   },
   {
-    id: 'side-events',
-    route: '/dashboard/events',
-    target: '[data-tour-id="side-events"]',
-    title: 'Manage Events',
-    body: 'This is where you create gift events your customers can book.',
-  },
-  {
-    id: 'events-schedule',
-    route: '/dashboard/events',
-    target: '[data-tour-id="events-schedule"]',
-    title: 'Schedule an Event',
-    body: 'Tap here to set up your next event in minutes.',
-  },
-  {
     id: 'side-products',
     route: '/dashboard/products',
     target: '[data-tour-id="side-products"]',
@@ -72,6 +58,20 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour-id="inventory-list"]',
     title: 'Adjust Stock',
     body: 'Switch between your dashboard and item list to add or remove stock.',
+  },
+  {
+    id: 'side-events',
+    route: '/dashboard/events',
+    target: '[data-tour-id="side-events"]',
+    title: 'Manage Events',
+    body: 'This is where you create gift events your customers can book.',
+  },
+  {
+    id: 'events-schedule',
+    route: '/dashboard/events',
+    target: '[data-tour-id="events-schedule"]',
+    title: 'Schedule an Event',
+    body: 'Tap here to set up your next event in minutes.',
   },
   {
     id: 'side-ads',

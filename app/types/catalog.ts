@@ -75,3 +75,29 @@ export interface AdminCatalogList {
   products: AdminCatalogProduct[]
   pagination: Pagination
 }
+
+export type CatalogSort = 'newest' | 'price_asc' | 'price_desc' | 'name'
+
+export interface CatalogCategory {
+  id: string
+  name: string
+  productCount: number
+}
+
+export interface CatalogListResponse {
+  products: CatalogProduct[]
+  pagination: Pagination
+}
+
+/** Query for the vendor browse endpoint and the public `/v1` list. */
+export interface CatalogBrowseQuery {
+  q?: string
+  category?: string
+  tags?: string
+  minPrice?: number
+  maxPrice?: number
+  availability?: CatalogAvailability
+  sort?: CatalogSort
+  page?: number
+  limit?: number
+}

@@ -11,6 +11,7 @@ import {
   Store,
   Boxes,
   Megaphone,
+  Library,
   Code2,
   ChevronRight,
 } from "lucide-react"
@@ -32,14 +33,23 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 
-const navItems = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, tourId: "side-dashboard" },
-  { title: "Events", url: "/dashboard/events", icon: CalendarDays, tourId: "side-events" },
-]
+const dashboardItem = {
+  title: "Dashboard",
+  url: "/dashboard",
+  icon: LayoutDashboard,
+  tourId: "side-dashboard",
+}
+const eventsItem = {
+  title: "Events",
+  url: "/dashboard/events",
+  icon: CalendarDays,
+  tourId: "side-events",
+}
 
 const productChildren = [
   { title: "Storefronts", url: "/dashboard/storefronts", icon: Store, tourId: "side-storefronts" },
   { title: "Inventory", url: "/inventory", icon: Boxes, tourId: "side-inventory" },
+  { title: "Catalog", url: "/dashboard/catalog", icon: Library, tourId: "side-catalog" },
 ]
 
 const adsItem = { title: "Ads", url: "/dashboard/ads", icon: Megaphone, tourId: "side-ads" }
@@ -51,7 +61,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     pathname.startsWith("/dashboard/products") ||
     pathname.startsWith("/dashboard/storefronts") ||
     pathname === "/inventory" ||
-    pathname.startsWith("/inventory/")
+    pathname.startsWith("/inventory/") ||
+    pathname.startsWith("/dashboard/catalog")
   const [productsOpen, setProductsOpen] = React.useState(productsSectionActive)
 
   React.useEffect(() => {
@@ -89,23 +100,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => {
-                const Icon = item.icon
-                return (
-                  <SidebarMenuItem key={item.title} data-tour-id={item.tourId}>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={item.title}
-                      isActive={isActive(item.url)}
-                    >
-                      <Link href={item.url}>
-                        <Icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
+              <SidebarMenuItem data-tour-id={dashboardItem.tourId}>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={dashboardItem.title}
+                  isActive={isActive(dashboardItem.url)}
+                >
+                  <Link href={dashboardItem.url}>
+                    <LayoutDashboard />
+                    <span>{dashboardItem.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
               <SidebarMenuItem data-tour-id="side-products">
                 <SidebarMenuButton
@@ -143,6 +149,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     })}
                   </SidebarMenuSub>
                 )}
+              </SidebarMenuItem>
+
+              <SidebarMenuItem data-tour-id={eventsItem.tourId}>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={eventsItem.title}
+                  isActive={isActive(eventsItem.url)}
+                >
+                  <Link href={eventsItem.url}>
+                    <CalendarDays />
+                    <span>{eventsItem.title}</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
 
               <SidebarMenuItem data-tour-id={adsItem.tourId}>

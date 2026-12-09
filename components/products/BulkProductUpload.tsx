@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import { Download, Plus, Upload } from "lucide-react"
+import { Download, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
@@ -126,11 +126,9 @@ function resultSummary(message: string | null, result: BulkResult | null) {
 
 export function BulkProductUpload({
   onImported,
-  onAddProduct,
   children,
 }: {
   onImported: () => void | Promise<void>
-  onAddProduct: () => void
   children: ReactNode
 }) {
   const { toast } = useToast()
@@ -261,7 +259,6 @@ export function BulkProductUpload({
       phase={phase}
       outcome={outcome}
       fileInputRef={fileInputRef}
-      onAddProduct={onAddProduct}
       onFileChange={onFileChange}
       onConfirm={() => void confirmImport()}
       onRetry={() => file && void checkFile(file)}
@@ -323,7 +320,6 @@ function BulkUploadPanel({
   phase,
   outcome,
   fileInputRef,
-  onAddProduct,
   onFileChange,
   onConfirm,
   onRetry,
@@ -332,7 +328,6 @@ function BulkUploadPanel({
   phase: Phase
   outcome: BulkRead | null
   fileInputRef: RefObject<HTMLInputElement | null>
-  onAddProduct: () => void
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void
   onConfirm: () => void
   onRetry: () => void
@@ -356,16 +351,6 @@ function BulkUploadPanel({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            onClick={onAddProduct}
-            data-tour-id="products-add"
-            size="sm"
-            className="flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Product
-          </Button>
           <BulkUploadActions />
         </div>
       </div>
