@@ -80,19 +80,28 @@ function normalizeImages(...values: unknown[]): string[] | undefined {
   return undefined
 }
 
+function normalizeAvailability(
+  value: unknown
+): 'available' | 'unavailable' | undefined {
+  return value === 'available' || value === 'unavailable' ? value : undefined
+}
+
 function normalizeVariant(raw: unknown): PublicStorefrontVariant | null {
   const variant = asRecord(raw)
   const price = toNumber(variant.price, NaN)
-  const stock = toNumber(variant.stock, 0)
   if (!Number.isFinite(price)) return null
+
+  const hasStock = variant.stock !== undefined && variant.stock !== null
 
   return {
     size: typeof variant.size === 'string' ? variant.size : undefined,
     color: typeof variant.color === 'string' ? variant.color : undefined,
+    key: typeof variant.key === 'string' ? variant.key : undefined,
     price,
-    stock: Math.max(0, stock),
+    stock: hasStock ? Math.max(0, toNumber(variant.stock)) : undefined,
     sku: typeof variant.sku === 'string' ? variant.sku : undefined,
     images: normalizeImages(variant.images),
+    availability: normalizeAvailability(variant.availability),
   }
 }
 
@@ -109,6 +118,10 @@ function normalizeProduct(raw: unknown): PublicStorefrontProduct | null {
 
   const price = toNumber(product.price, NaN)
   const hasStock = product.stock !== undefined && product.stock !== null
+  const source =
+    product.source === 'own' || product.source === 'catalog'
+      ? product.source
+      : undefined
 
   return {
     ...product,
@@ -118,8 +131,10 @@ function normalizeProduct(raw: unknown): PublicStorefrontProduct | null {
       typeof product.description === 'string' ? product.description : undefined,
     category:
       typeof product.category === 'string' ? product.category : undefined,
+    source,
     price: Number.isFinite(price) ? price : undefined,
     stock: hasStock ? Math.max(0, toNumber(product.stock)) : undefined,
+    availability: normalizeAvailability(product.availability),
     images: normalizeImages(product.images, product.image, product.thumbnail),
     variants,
   }

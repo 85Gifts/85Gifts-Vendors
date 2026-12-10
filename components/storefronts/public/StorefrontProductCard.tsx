@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { cssBackgroundImage } from '@/lib/backgroundImage'
 import { formatNaira } from '@/lib/currency'
 import {
+  isCatalogProduct,
   isProductSoldOut,
   productHasVariants,
   productTotalStock,
@@ -53,20 +54,27 @@ export function StorefrontProductCard({
   onAdd: (product: PublicStorefrontProduct) => void
 }) {
   const hasVariants = productHasVariants(product)
+  const catalog = isCatalogProduct(product)
   const soldOut = isProductSoldOut(product)
   const stock = productTotalStock(product)
   const price = productUnitPrice(product)
-  const priceLabel =
-    price === 0
+  const priceLabel = catalog
+    ? hasVariants
+      ? `From ${formatNaira(price)}`
+      : formatNaira(price)
+    : price === 0
       ? 'Free'
       : hasVariants
         ? `From ${formatNaira(price)}`
         : formatNaira(price)
   const actionLabel = soldOut
     ? 'Sold out'
-    : hasVariants
-      ? 'Options'
-      : 'Add'
+    : catalog
+      ? 'Coming soon'
+      : hasVariants
+        ? 'Options'
+        : 'Add'
+  const cannotBuy = soldOut || catalog
 
   const details = (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -101,20 +109,22 @@ export function StorefrontProductCard({
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {soldOut
                 ? 'Out of stock'
-                : typeof stock === 'number'
-                  ? `${stock} in stock`
-                  : 'Available'}
+                : catalog
+                  ? 'Not available to buy yet'
+                  : typeof stock === 'number'
+                    ? `${stock} in stock`
+                    : 'Available'}
             </p>
           </div>
           {layout === 'list' ? (
             <Button
               size="sm"
               onClick={() => onAdd(product)}
-              disabled={soldOut}
+              disabled={cannotBuy}
               className="h-8 shrink-0 px-2.5 text-xs"
               aria-label={`${actionLabel}: ${product.name}`}
             >
-              {soldOut ? (
+              {cannotBuy ? (
                 <ShoppingBagIcon size={14} />
               ) : (
                 <PlusIcon size={14} />
@@ -127,11 +137,11 @@ export function StorefrontProductCard({
           <Button
             size="sm"
             onClick={() => onAdd(product)}
-            disabled={soldOut}
+            disabled={cannotBuy}
             className="mt-2.5 h-8 w-full text-xs"
             aria-label={`${actionLabel}: ${product.name}`}
           >
-            {soldOut ? (
+            {cannotBuy ? (
               <ShoppingBagIcon size={14} />
             ) : (
               <PlusIcon size={14} />

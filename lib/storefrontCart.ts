@@ -51,19 +51,26 @@ export function productUnitPrice(
   return 0
 }
 
+export function isCatalogProduct(product: PublicStorefrontProduct): boolean {
+  return product.source === 'catalog'
+}
+
 export function productTotalStock(
   product: PublicStorefrontProduct
 ): number | undefined {
+  if (isCatalogProduct(product)) return undefined
   if (productHasVariants(product)) {
-    return (product.variants ?? []).reduce(
-      (total, variant) => total + Math.max(0, variant.stock),
-      0
-    )
+    const stocks = (product.variants ?? [])
+      .map((variant) => variant.stock)
+      .filter((stock): stock is number => typeof stock === 'number')
+    if (stocks.length === 0) return undefined
+    return stocks.reduce((total, stock) => total + Math.max(0, stock), 0)
   }
   return typeof product.stock === 'number' ? product.stock : undefined
 }
 
 export function isProductSoldOut(product: PublicStorefrontProduct): boolean {
+  if (isCatalogProduct(product)) return product.availability === 'unavailable'
   const stock = productTotalStock(product)
   return stock !== undefined && stock <= 0
 }

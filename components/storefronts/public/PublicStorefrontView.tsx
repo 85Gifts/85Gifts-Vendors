@@ -34,6 +34,7 @@ import {
   buildCartItem,
   cartCount,
   cartSubtotal,
+  isCatalogProduct,
   isProductSoldOut,
   mergeCartItem,
   productHasVariants,
@@ -223,6 +224,7 @@ export function PublicStorefrontView({
     variant?: PublicStorefrontVariant,
     quantity = 1
   ) => {
+    if (isCatalogProduct(product)) return
     const incoming = buildCartItem(product, variant, quantity)
     const existing = cart.find((item) => item.key === incoming.key)
 
@@ -244,7 +246,7 @@ export function PublicStorefrontView({
   }
 
   const handleAdd = (product: PublicStorefrontProduct) => {
-    if (isProductSoldOut(product)) return
+    if (isCatalogProduct(product) || isProductSoldOut(product)) return
     if (productHasVariants(product)) {
       setOptionsProduct(product)
       setOptionsOpen(true)

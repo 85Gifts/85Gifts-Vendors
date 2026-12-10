@@ -11,13 +11,20 @@ export interface PublicStorefrontVendor {
   name?: string
 }
 
+export type PublicProductSource = 'own' | 'catalog'
+export type PublicProductAvailability = 'available' | 'unavailable'
+
 export interface PublicStorefrontVariant {
   size?: string
   color?: string
+  /** Stable id for catalog variants. */
+  key?: string
   price: number
-  stock: number
+  /** Present on the vendor's own variants. Catalog variants use `availability`. */
+  stock?: number
   sku?: string
   images?: string[]
+  availability?: PublicProductAvailability
 }
 
 export interface PublicStorefrontProduct {
@@ -25,8 +32,11 @@ export interface PublicStorefrontProduct {
   name: string
   description?: string
   category?: string
+  source?: PublicProductSource
   price?: number
+  /** Present on the vendor's own products. Catalog products use `availability`. */
   stock?: number
+  availability?: PublicProductAvailability
   images?: string[]
   variants?: PublicStorefrontVariant[]
   [key: string]: unknown

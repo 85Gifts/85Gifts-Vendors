@@ -47,7 +47,7 @@ export function StorefrontProductOptionsDialog({
   useEffect(() => {
     if (!open || !product) return
     const firstAvailable = variants.find(
-      (variant) => Boolean(variant.sku) && variant.stock > 0
+      (variant) => Boolean(variant.sku) && (variant.stock ?? 0) > 0
     )
     setSelectedSku(firstAvailable?.sku ?? variants[0]?.sku ?? '')
     setQuantity(1)
@@ -59,7 +59,10 @@ export function StorefrontProductOptionsDialog({
   const image = selectedVariant?.images?.[0] ?? product?.images?.[0]
   const maxQuantity = Math.max(1, Math.min(50, selectedVariant?.stock ?? 1))
   const canAdd = Boolean(
-    selectedVariant && selectedVariant.sku && selectedVariant.stock > 0
+    selectedVariant &&
+      selectedVariant.sku &&
+      (selectedVariant.stock ?? 0) > 0 &&
+      product?.source !== 'catalog'
   )
   const price = selectedVariant?.price ?? product?.price ?? 0
 
@@ -109,7 +112,8 @@ export function StorefrontProductOptionsDialog({
           <p className="mb-2 text-sm font-medium">Available options</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {variants.map((variant) => {
-              const available = Boolean(variant.sku) && variant.stock > 0
+              const available =
+                Boolean(variant.sku) && (variant.stock ?? 0) > 0
               const label = variantLabel(variant) || variant.sku || 'Option'
               const active = variant.sku === selectedSku
               return (
