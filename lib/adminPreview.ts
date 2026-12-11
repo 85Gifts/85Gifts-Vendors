@@ -16,6 +16,7 @@ import type {
   DispatchLogisticsBody,
   DispatchLogisticsResult,
   LogisticsPrefill,
+  LogisticsTrack,
 } from '@/app/types/adminOrder'
 
 export const ADMIN_PREVIEW =
@@ -814,6 +815,68 @@ export function previewDispatchOrder(
       fragile: body.fragile ?? false,
       createdAt: now,
       updatedAt: now,
+    },
+  }
+}
+
+export function previewTrackOrder(orderId: string): LogisticsTrack {
+  const order = previewAdminOrders.find((item) => item._id === orderId)
+  const shipment = order?.latestShipment
+  if (
+    !order ||
+    shipment?.status !== 'created' ||
+    !shipment.externalId
+  ) {
+    const error: Error & { status?: number } = new Error(
+      'This order does not have a Fez shipment to track'
+    )
+    error.status = 400
+    throw error
+  }
+
+  shipment.canonicalStatus = 'in_transit'
+  const pickedUp = shipment.dispatchedAt ?? order.paidAt ?? order.createdAt
+  const pickedUpMs = Date.parse(pickedUp)
+  const dispatchedAt = Number.isNaN(pickedUpMs)
+    ? pickedUp
+    : new Date(pickedUpMs + 60_000).toISOString()
+
+  return {
+    shipmentId: shipment._id,
+    orderReference: order.orderReference,
+    provider: 'fez',
+    externalId: shipment.externalId,
+    status: 'in_transit',
+    providerStatus: 'Dispatched',
+    history: [
+      {
+        status: 'Dispatched',
+        at: dispatchedAt,
+        description:
+          'Your package is on its way to the delivery address and is en route to the customer',
+      },
+      {
+        status: 'Picked-Up',
+        at: pickedUp,
+        description:
+          'Our rider has picked-up your item and is heading back to the office',
+      },
+    ],
+    order: {
+      orderNo: shipment.externalId,
+      recipientName: order.customer.name,
+      recipientAddress: [
+        order.deliveryAddress?.line1,
+        order.deliveryAddress?.city,
+      ]
+        .filter(Boolean)
+        .join(', '),
+      recipientState: order.deliveryAddress?.state,
+      senderName: order.storefrontName,
+      senderAddress: '12 Vendor Street, Ikeja',
+      createdAt: pickedUp,
+      timezone: 'Africa/Lagos',
+      proofOfDelivery: null,
     },
   }
 }

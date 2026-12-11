@@ -15,12 +15,14 @@ import {
   LogisticsStatusBadge,
   PaymentStatusBadge,
 } from "@/components/admin/OrderStatusBadges"
+import { OrderTrackingPanel } from "@/components/admin/OrderTrackingPanel"
 import { useToast } from "@/components/ui/use-toast"
 import type {
   AdminOrder,
   AdminOrderDetail,
   LogisticsQuote,
   LogisticsState,
+  LogisticsTrack,
   ShipmentContactSnapshot,
 } from "@/app/types/adminOrder"
 import { adminApi, adminFieldErrors } from "@/lib/adminApi"
@@ -232,6 +234,7 @@ export default function AdminOrderDispatch() {
   const { toast } = useToast()
   const formReadyFor = useRef<string | null>(null)
   const loadSeq = useRef(0)
+  const trackSeq = useRef(0)
 
   const [detail, setDetail] = useState<AdminOrderDetail | null>(null)
   const [form, setForm] = useState<DispatchFormState>(() => formFromPrefill(null))
@@ -248,6 +251,10 @@ export default function AdminOrderDispatch() {
   const [quote, setQuote] = useState<LogisticsQuote | null>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [quoteError, setQuoteError] = useState("")
+
+  const [track, setTrack] = useState<LogisticsTrack | null>(null)
+  const [tracking, setTracking] = useState(false)
+  const [trackError, setTrackError] = useState("")
 
   const loadOrder = useCallback(
     async (mode: "initial" | "refresh" = "initial") => {
@@ -293,7 +300,30 @@ export default function AdminOrderDispatch() {
     }
   }, [])
 
+  const loadTrack = useCallback(async () => {
+    if (!orderId) return
+    const seq = ++trackSeq.current
+    setTracking(true)
+    setTrackError("")
+    try {
+      const next = await adminApi.trackLogistics(orderId)
+      if (seq !== trackSeq.current) return
+      setTrack(next)
+    } catch (err) {
+      if (seq !== trackSeq.current) return
+      setTrackError(
+        err instanceof Error ? err.message : "Could not load Fez tracking."
+      )
+    } finally {
+      if (seq === trackSeq.current) setTracking(false)
+    }
+  }, [orderId])
+
   useEffect(() => {
+    trackSeq.current += 1
+    setTrack(null)
+    setTrackError("")
+    setTracking(false)
     if (!orderId) {
       setLoading(false)
       setError("Order not found.")
@@ -301,6 +331,16 @@ export default function AdminOrderDispatch() {
     }
     void loadOrder("initial")
   }, [loadOrder, orderId])
+
+  const loadedShipment =
+    detail && detail.order._id === orderId ? detail.latestShipment : null
+  const trackableExternalId =
+    loadedShipment?.status === "created" ? loadedShipment.externalId : undefined
+
+  useEffect(() => {
+    if (!orderId || !trackableExternalId) return
+    void loadTrack()
+  }, [orderId, trackableExternalId, loadTrack])
 
   useEffect(() => {
     void loadStates()
@@ -533,10 +573,16 @@ export default function AdminOrderDispatch() {
               <Copy className="size-3.5" />
             </Button>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Tracking updates are not available yet.
-          </p>
         </div>
+      )}
+
+      {fezId && (
+        <OrderTrackingPanel
+          track={track}
+          loading={tracking}
+          error={trackError}
+          onRefresh={() => void loadTrack()}
+        />
       )}
 
       {detail.canDispatch && shipment?.status === "failed" && (

@@ -21,6 +21,7 @@ import type {
   ApiFieldError,
   DispatchLogisticsBody,
   DispatchLogisticsResult,
+  LogisticsTrack,
 } from '@/app/types/adminOrder'
 import {
   ADMIN_PREVIEW,
@@ -37,6 +38,7 @@ import {
   previewAdminOrders,
   previewOrderDetail,
   previewDispatchOrder,
+  previewTrackOrder,
   previewList,
 } from '@/lib/adminPreview'
 
@@ -186,6 +188,29 @@ function toDispatchResult(json: any): DispatchLogisticsResult {
     message: source.message || 'Logistics dispatched successfully',
     order: source.order,
     shipment: source.shipment,
+  }
+}
+
+function toLogisticsTrack(json: any): LogisticsTrack {
+  const payload = inner(json)
+  const source =
+    payload?.externalId || payload?.shipmentId
+      ? payload
+      : payload?.data?.externalId || payload?.data?.shipmentId
+        ? payload.data
+        : payload
+  if (!source?.externalId && !source?.status) {
+    throw new Error(source?.message || 'Could not read Fez tracking')
+  }
+  return {
+    shipmentId: String(source.shipmentId ?? ''),
+    orderReference: String(source.orderReference ?? ''),
+    provider: 'fez',
+    externalId: String(source.externalId ?? ''),
+    status: source.status,
+    providerStatus: String(source.providerStatus ?? source.status ?? ''),
+    history: Array.isArray(source.history) ? source.history : [],
+    order: source.order && typeof source.order === 'object' ? source.order : undefined,
   }
 }
 
@@ -653,6 +678,14 @@ export const adminApi = {
       }
     )
     return toDispatchResult(json)
+  },
+
+  trackLogistics: async (orderId: string): Promise<LogisticsTrack> => {
+    if (ADMIN_PREVIEW) return previewTrackOrder(orderId)
+    const json = await request(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/logistics/track`
+    )
+    return toLogisticsTrack(json)
   },
 
   pendingOperationRequestCount: async (): Promise<number> => {

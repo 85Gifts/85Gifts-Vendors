@@ -16,6 +16,17 @@ const PAYMENT_STYLES: Record<string, string> = {
   refunded: "text-muted-foreground bg-muted",
 }
 
+const CANONICAL_STYLES: Record<string, string> = {
+  delivered: "text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-950",
+  in_transit: "text-sky-700 bg-sky-100 dark:text-sky-300 dark:bg-sky-950",
+  pickup_pending: "text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-950",
+  returned: "text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-950",
+  failed: "text-red-700 bg-red-100 dark:text-red-300 dark:bg-red-950",
+  cancelled: "text-muted-foreground bg-muted",
+  created: "text-muted-foreground bg-muted",
+  quoted: "text-muted-foreground bg-muted",
+}
+
 const FULFILLMENT_STYLES: Record<string, string> = {
   pending: "text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-950",
   processing: "text-sky-700 bg-sky-100 dark:text-sky-300 dark:bg-sky-950",
@@ -53,6 +64,21 @@ export function PaymentStatusBadge({ status }: { status: string }) {
 
 export function FulfillmentStatusBadge({ status }: { status: string }) {
   return <StatusBadge status={status} styles={FULFILLMENT_STYLES} />
+}
+
+export function CanonicalStatusBadge({ status }: { status: string }) {
+  return <StatusBadge status={status} styles={CANONICAL_STYLES} />
+}
+
+export function ProviderStatusBadge({ status }: { status: string }) {
+  return (
+    <Badge
+      variant="outline"
+      className="border-transparent bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200"
+    >
+      {status}
+    </Badge>
+  )
 }
 
 export function LogisticsStatusBadge({

@@ -19,6 +19,16 @@ export type ShipmentRecordStatus =
   | 'failed'
   | 'cancelled'
 
+export type CanonicalShipmentStatus =
+  | 'quoted'
+  | 'created'
+  | 'pickup_pending'
+  | 'in_transit'
+  | 'delivered'
+  | 'cancelled'
+  | 'failed'
+  | 'returned'
+
 export type LogisticsProviderId = 'fez'
 
 export interface ShipmentContactSnapshot {
@@ -79,6 +89,7 @@ export interface LatestShipmentSummary {
   _id: string
   status: ShipmentRecordStatus
   externalId?: string
+  canonicalStatus?: CanonicalShipmentStatus
   attemptNumber: number
   lastError?: string
   dispatchedAt?: string
@@ -120,6 +131,7 @@ export interface Shipment extends LogisticsPrefill {
   provider: LogisticsProviderId
   status: ShipmentRecordStatus
   externalId?: string
+  canonicalStatus?: CanonicalShipmentStatus
   uniqueId: string
   attemptNumber: number
   subsidized: boolean
@@ -136,6 +148,35 @@ export interface AdminOrderDetail {
   latestShipment: LatestShipmentSummary | null
   needsLogistics: boolean
   canDispatch: boolean
+}
+
+export interface LogisticsTrackHistoryEntry {
+  status: string
+  at: string
+  description?: string
+}
+
+export interface LogisticsTrackOrder {
+  orderNo?: string
+  recipientName?: string
+  recipientAddress?: string
+  recipientState?: string
+  senderName?: string
+  senderAddress?: string
+  createdAt?: string
+  timezone?: string
+  proofOfDelivery?: string | null
+}
+
+export interface LogisticsTrack {
+  shipmentId: string
+  orderReference: string
+  provider: LogisticsProviderId
+  externalId: string
+  status: CanonicalShipmentStatus
+  providerStatus: string
+  history: LogisticsTrackHistoryEntry[]
+  order?: LogisticsTrackOrder
 }
 
 export interface DispatchLogisticsResult {
