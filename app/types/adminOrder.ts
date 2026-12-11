@@ -1,0 +1,167 @@
+export type OrderPaymentStatus =
+  | 'pending'
+  | 'paid'
+  | 'failed'
+  | 'cancelled'
+  | 'refunded'
+
+export type OrderFulfillmentStatus =
+  | 'pending'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
+
+export type ShipmentRecordStatus =
+  | 'draft'
+  | 'submitted'
+  | 'created'
+  | 'failed'
+  | 'cancelled'
+
+export type LogisticsProviderId = 'fez'
+
+export interface ShipmentContactSnapshot {
+  state: string
+  address: string
+  name: string
+  phone: string
+  email?: string
+  city?: string
+}
+
+export interface OrderItemSnapshot {
+  productId: string
+  inventoryId?: string
+  name: string
+  variantSku?: string
+  variantLabel?: string
+  quantity: number
+  unitPrice: number
+  totalPrice: number
+  image?: string
+}
+
+export interface OrderDeliveryAddress {
+  line1?: string
+  line2?: string
+  city?: string
+  state?: string
+  country?: string
+  postalCode?: string
+}
+
+export interface AdminOrder {
+  _id: string
+  orderReference: string
+  storefrontId: string
+  storefrontSlug: string
+  storefrontName: string
+  vendorId: string
+  customer: {
+    name: string
+    email: string
+    phone?: string
+  }
+  deliveryAddress?: OrderDeliveryAddress
+  items: OrderItemSnapshot[]
+  subtotal: number
+  totalAmount: number
+  paymentStatus: OrderPaymentStatus
+  fulfillmentStatus: OrderFulfillmentStatus
+  activeShipmentId?: string
+  paidAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LatestShipmentSummary {
+  _id: string
+  status: ShipmentRecordStatus
+  externalId?: string
+  attemptNumber: number
+  lastError?: string
+  dispatchedAt?: string
+}
+
+export interface AdminOrderListItem extends AdminOrder {
+  needsLogistics: boolean
+  canDispatch: boolean
+  latestShipment?: LatestShipmentSummary
+}
+
+export interface LogisticsPrefill {
+  provider?: LogisticsProviderId
+  pickup: ShipmentContactSnapshot
+  dropoff: ShipmentContactSnapshot
+  weightKg: number
+  declaredValue: number
+  itemDescription: string
+  additionalDetails?: string
+  fragile?: boolean
+}
+
+export interface DispatchLogisticsBody {
+  provider?: 'fez'
+  pickup: ShipmentContactSnapshot
+  dropoff: ShipmentContactSnapshot
+  weightKg: number
+  declaredValue: number
+  itemDescription: string
+  additionalDetails?: string
+  fragile?: boolean
+}
+
+export interface Shipment extends LogisticsPrefill {
+  _id: string
+  orderId: string
+  orderReference: string
+  vendorId: string
+  provider: LogisticsProviderId
+  status: ShipmentRecordStatus
+  externalId?: string
+  uniqueId: string
+  attemptNumber: number
+  subsidized: boolean
+  dispatchedBy?: string
+  dispatchedAt?: string
+  lastError?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminOrderDetail {
+  order: AdminOrder
+  logisticsPrefill: LogisticsPrefill
+  latestShipment: LatestShipmentSummary | null
+  needsLogistics: boolean
+  canDispatch: boolean
+}
+
+export interface DispatchLogisticsResult {
+  message: string
+  order: {
+    _id: string
+    orderReference?: string
+    fulfillmentStatus?: OrderFulfillmentStatus
+    activeShipmentId?: string
+  }
+  shipment: Shipment
+}
+
+export interface LogisticsState {
+  name: string
+  country?: string
+}
+
+export interface LogisticsQuote {
+  provider: string
+  currency: string
+  amount: number
+  eta?: string
+}
+
+export interface ApiFieldError {
+  field: string
+  message: string
+}

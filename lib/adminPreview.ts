@@ -10,6 +10,13 @@ import {
 } from '@/app/types/admin'
 import type { OperationRequest } from '@/app/types/operationRequest'
 import type { Category } from '@/app/types/category'
+import type {
+  AdminOrderDetail,
+  AdminOrderListItem,
+  DispatchLogisticsBody,
+  DispatchLogisticsResult,
+  LogisticsPrefill,
+} from '@/app/types/adminOrder'
 
 export const ADMIN_PREVIEW =
   process.env.NEXT_PUBLIC_ADMIN_PREVIEW === 'true'
@@ -521,4 +528,292 @@ export const previewCategories: Category[] = [
 
 export function previewList<T>(items: T[]) {
   return { items, pagination: { page: 1, limit: 20, total: items.length, pages: 1 } }
+}
+
+function previewOrderPrefill(order: AdminOrderListItem): LogisticsPrefill {
+  const address = order.deliveryAddress
+  const dropoffAddress = [address?.line1, address?.line2, address?.city]
+    .filter(Boolean)
+    .join(', ')
+
+  return {
+    provider: 'fez',
+    pickup: {
+      state: '',
+      address: '12 Vendor Street, Ikeja',
+      name: order.storefrontName,
+      phone: '08011112222',
+    },
+    dropoff: {
+      state: address?.state ?? '',
+      address: dropoffAddress,
+      name: order.customer.name,
+      phone: order.customer.phone ?? '',
+      email: order.customer.email,
+      city: address?.city,
+    },
+    weightKg: 1,
+    declaredValue: order.subtotal,
+    itemDescription: order.items
+      .map((item) => `${item.quantity}x ${item.name}`)
+      .join(', '),
+    fragile: false,
+  }
+}
+
+export const previewAdminOrders: AdminOrderListItem[] = [
+  {
+    _id: '665f4c7b89c0a8f7e55db001',
+    orderReference: 'ORD-10421',
+    storefrontId: '665f4c7b89c0a8f7e55dc001',
+    storefrontSlug: 'acme-gifts',
+    storefrontName: 'Acme Gifts',
+    vendorId: '665f4c7b89c0a8f7e55d8001',
+    customer: {
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+    },
+    deliveryAddress: {
+      line1: '14 Allen Avenue',
+      city: 'Ikeja',
+      state: 'Lagos',
+      country: 'Nigeria',
+    },
+    items: [
+      {
+        productId: '665f4c7b89c0a8f7e55de001',
+        name: 'T-Shirt',
+        quantity: 2,
+        unitPrice: 5000,
+        totalPrice: 10000,
+      },
+      {
+        productId: '665f4c7b89c0a8f7e55de002',
+        name: 'Mug',
+        quantity: 1,
+        unitPrice: 5000,
+        totalPrice: 5000,
+      },
+    ],
+    subtotal: 15000,
+    totalAmount: 15000,
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'pending',
+    needsLogistics: true,
+    canDispatch: true,
+    paidAt: '2026-12-11T09:15:00.000Z',
+    createdAt: '2026-12-11T09:10:00.000Z',
+    updatedAt: '2026-12-11T09:15:00.000Z',
+  },
+  {
+    _id: '665f4c7b89c0a8f7e55db002',
+    orderReference: 'ORD-10418',
+    storefrontId: '665f4c7b89c0a8f7e55dc002',
+    storefrontSlug: 'lagos-hampers',
+    storefrontName: 'Lagos Hampers',
+    vendorId: '665f4c7b89c0a8f7e55d8002',
+    customer: {
+      name: 'Chinedu Okafor',
+      email: 'chinedu@example.com',
+      phone: '08033334444',
+    },
+    deliveryAddress: {
+      line1: 'Plot 5, Central Area',
+      city: 'Abuja',
+      state: 'FCT',
+      country: 'Nigeria',
+    },
+    items: [
+      {
+        productId: '665f4c7b89c0a8f7e55de003',
+        name: 'Gift hamper',
+        quantity: 1,
+        unitPrice: 28000,
+        totalPrice: 28000,
+      },
+    ],
+    subtotal: 28000,
+    totalAmount: 28000,
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'pending',
+    needsLogistics: true,
+    canDispatch: true,
+    latestShipment: {
+      _id: '665f4c7b89c0a8f7e55df001',
+      status: 'failed',
+      attemptNumber: 1,
+      lastError: 'Fez authentication failed',
+    },
+    paidAt: '2026-12-10T16:40:00.000Z',
+    createdAt: '2026-12-10T16:32:00.000Z',
+    updatedAt: '2026-12-10T17:05:00.000Z',
+  },
+  {
+    _id: '665f4c7b89c0a8f7e55db003',
+    orderReference: 'ORD-10390',
+    storefrontId: '665f4c7b89c0a8f7e55dc001',
+    storefrontSlug: 'acme-gifts',
+    storefrontName: 'Acme Gifts',
+    vendorId: '665f4c7b89c0a8f7e55d8001',
+    customer: {
+      name: 'Adaeze Nwosu',
+      email: 'adaeze@example.com',
+      phone: '08055556666',
+    },
+    deliveryAddress: {
+      line1: '8 Admiralty Way',
+      city: 'Lekki',
+      state: 'Lagos',
+      country: 'Nigeria',
+    },
+    items: [
+      {
+        productId: '665f4c7b89c0a8f7e55de004',
+        name: 'Scented candle',
+        quantity: 3,
+        unitPrice: 4000,
+        totalPrice: 12000,
+      },
+    ],
+    subtotal: 12000,
+    totalAmount: 12000,
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'processing',
+    activeShipmentId: '665f4c7b89c0a8f7e55df002',
+    needsLogistics: false,
+    canDispatch: false,
+    latestShipment: {
+      _id: '665f4c7b89c0a8f7e55df002',
+      status: 'created',
+      externalId: 'ASAC27012319',
+      attemptNumber: 1,
+      dispatchedAt: '2026-12-09T11:20:00.000Z',
+    },
+    paidAt: '2026-12-09T11:02:00.000Z',
+    createdAt: '2026-12-09T10:55:00.000Z',
+    updatedAt: '2026-12-09T11:20:00.000Z',
+  },
+  {
+    _id: '665f4c7b89c0a8f7e55db004',
+    orderReference: 'ORD-10430',
+    storefrontId: '665f4c7b89c0a8f7e55dc003',
+    storefrontSlug: 'abuja-blooms',
+    storefrontName: 'Abuja Blooms',
+    vendorId: '665f4c7b89c0a8f7e55d8003',
+    customer: {
+      name: 'Tunde Bakare',
+      email: 'tunde@example.com',
+      phone: '08077778888',
+    },
+    deliveryAddress: {
+      line1: '22 Gana Street',
+      city: 'Maitama',
+      state: 'FCT',
+      country: 'Nigeria',
+    },
+    items: [
+      {
+        productId: '665f4c7b89c0a8f7e55de005',
+        name: 'Rose bouquet',
+        quantity: 1,
+        unitPrice: 18000,
+        totalPrice: 18000,
+      },
+    ],
+    subtotal: 18000,
+    totalAmount: 18000,
+    paymentStatus: 'pending',
+    fulfillmentStatus: 'pending',
+    needsLogistics: false,
+    canDispatch: false,
+    createdAt: '2026-12-11T12:00:00.000Z',
+    updatedAt: '2026-12-11T12:00:00.000Z',
+  },
+]
+
+export function previewOrderDetail(orderId: string): AdminOrderDetail {
+  const order = previewAdminOrders.find((item) => item._id === orderId)
+  if (!order) throw new Error('Order not found')
+  return {
+    order,
+    logisticsPrefill: previewOrderPrefill(order),
+    latestShipment: order.latestShipment ?? null,
+    needsLogistics: order.needsLogistics,
+    canDispatch: order.canDispatch,
+  }
+}
+
+export function previewDispatchOrder(
+  orderId: string,
+  body: DispatchLogisticsBody
+): DispatchLogisticsResult {
+  const order = previewAdminOrders.find((item) => item._id === orderId)
+  if (!order) throw new Error('Order not found')
+
+  if (order.paymentStatus !== 'paid') {
+    const error: Error & { status?: number } = new Error('Order is not paid')
+    error.status = 400
+    throw error
+  }
+
+  if (!order.canDispatch) {
+    const error: Error & { status?: number } = new Error(
+      'This order already has an active Fez shipment'
+    )
+    error.status = 409
+    throw error
+  }
+
+  const now = new Date().toISOString()
+  const attemptNumber = (order.latestShipment?.attemptNumber ?? 0) + 1
+  const shipmentId = `preview-ship-${Date.now()}`
+  const externalId = `ASAC${String(Date.now()).slice(-8)}`
+
+  order.fulfillmentStatus = 'processing'
+  order.activeShipmentId = shipmentId
+  order.needsLogistics = false
+  order.canDispatch = false
+  order.updatedAt = now
+  order.latestShipment = {
+    _id: shipmentId,
+    status: 'created',
+    externalId,
+    attemptNumber,
+    dispatchedAt: now,
+  }
+
+  return {
+    message: 'Logistics dispatched successfully',
+    order: {
+      _id: order._id,
+      orderReference: order.orderReference,
+      fulfillmentStatus: 'processing',
+      activeShipmentId: shipmentId,
+    },
+    shipment: {
+      _id: shipmentId,
+      orderId: order._id,
+      orderReference: order.orderReference,
+      vendorId: order.vendorId,
+      provider: 'fez',
+      status: 'created',
+      externalId,
+      uniqueId:
+        attemptNumber > 1
+          ? `${order.orderReference}-${attemptNumber}`
+          : order.orderReference,
+      attemptNumber,
+      subsidized: true,
+      dispatchedAt: now,
+      pickup: body.pickup,
+      dropoff: body.dropoff,
+      weightKg: body.weightKg,
+      declaredValue: body.declaredValue,
+      itemDescription: body.itemDescription,
+      additionalDetails: body.additionalDetails,
+      fragile: body.fragile ?? false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  }
 }
