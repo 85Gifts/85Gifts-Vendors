@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   CalendarDays,
   Package,
+  ShoppingBag,
   Store,
   Boxes,
   Megaphone,
@@ -48,6 +49,7 @@ const eventsItem = {
 
 const productChildren = [
   { title: "Storefronts", url: "/dashboard/storefronts", icon: Store, tourId: "side-storefronts" },
+  { title: "Orders", url: "/dashboard/orders", icon: ShoppingBag, tourId: "side-orders" },
   { title: "Inventory", url: "/inventory", icon: Boxes, tourId: "side-inventory" },
   { title: "Catalog", url: "/dashboard/catalog", icon: Library, tourId: "side-catalog" },
 ]
@@ -60,6 +62,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const productsSectionActive =
     pathname.startsWith("/dashboard/products") ||
     pathname.startsWith("/dashboard/storefronts") ||
+    pathname.startsWith("/dashboard/orders") ||
     pathname === "/inventory" ||
     pathname.startsWith("/inventory/") ||
     pathname.startsWith("/dashboard/catalog")
