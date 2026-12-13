@@ -31,6 +31,18 @@ export type CanonicalShipmentStatus =
 
 export type LogisticsProviderId = 'fez'
 
+export type FulfilledBy = 'vendor' | 'platform'
+
+export interface CatalogEconomics {
+  wholesaleTotal: number
+  vendorMargin: number
+}
+
+export interface OrderEarnings {
+  grossAmount?: number
+  netCredited?: number
+}
+
 export interface ShipmentContactSnapshot {
   state: string
   address: string
@@ -79,6 +91,12 @@ export interface AdminOrder {
   totalAmount: number
   paymentStatus: OrderPaymentStatus
   fulfillmentStatus: OrderFulfillmentStatus
+  /** Missing on orders created before catalog checkout. Treat as vendor. */
+  fulfilledBy?: FulfilledBy
+  checkoutReference?: string
+  catalogEconomics?: CatalogEconomics
+  earningsCredited?: boolean
+  earnings?: OrderEarnings
   activeShipmentId?: string
   paidAt?: string
   createdAt: string
@@ -177,6 +195,10 @@ export interface LogisticsTrack {
   providerStatus: string
   history: LogisticsTrackHistoryEntry[]
   order?: LogisticsTrackOrder
+  /** Present after a platform order is synced from Fez. Vendor orders omit it. */
+  fulfillmentStatus?: OrderFulfillmentStatus
+  /** Set when the status sync or margin credit failed. Track again to retry. */
+  syncError?: string
 }
 
 export interface DispatchLogisticsResult {

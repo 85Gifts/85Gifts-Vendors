@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
+  FulfilledByBadge,
   FulfillmentStatusBadge,
   LogisticsStatusBadge,
   PaymentStatusBadge,
@@ -32,6 +33,7 @@ import { formatNaira } from "@/lib/currency"
 import { formatDateTime, formatRelativeTime } from "@/lib/formatTime"
 import type {
   AdminOrderListItem,
+  FulfilledBy,
   OrderFulfillmentStatus,
   OrderPaymentStatus,
 } from "@/app/types/adminOrder"
@@ -46,6 +48,8 @@ const PAYMENT_FILTERS: Array<OrderPaymentStatus | "all"> = [
   "cancelled",
   "refunded",
 ]
+
+const SHIPPER_FILTERS: Array<FulfilledBy | "all"> = ["all", "platform", "vendor"]
 
 const FULFILLMENT_FILTERS: Array<OrderFulfillmentStatus | "all"> = [
   "all",
@@ -78,6 +82,7 @@ export default function AdminOrders() {
   const [fulfillmentStatus, setFulfillmentStatus] = useState<
     OrderFulfillmentStatus | "all"
   >("all")
+  const [fulfilledBy, setFulfilledBy] = useState<FulfilledBy | "all">("all")
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -99,6 +104,7 @@ export default function AdminOrders() {
         fulfillmentStatus:
           fulfillmentStatus === "all" ? undefined : fulfillmentStatus,
         needsLogistics: queue === "needs" ? true : undefined,
+        fulfilledBy: fulfilledBy === "all" ? undefined : fulfilledBy,
       })
       setOrders(result.items)
       setPagination(result.pagination)
@@ -107,7 +113,7 @@ export default function AdminOrders() {
     } finally {
       setLoading(false)
     }
-  }, [page, search, queue, paymentStatus, fulfillmentStatus])
+  }, [page, search, queue, paymentStatus, fulfillmentStatus, fulfilledBy])
 
   useEffect(() => {
     fetchOrders()
@@ -200,6 +206,28 @@ export default function AdminOrders() {
           </Select>
         )}
         <Select
+          value={fulfilledBy}
+          onValueChange={(value) => {
+            setPage(1)
+            setFulfilledBy(value as FulfilledBy | "all")
+          }}
+        >
+          <SelectTrigger className="w-full lg:w-40">
+            <SelectValue placeholder="Shipper" />
+          </SelectTrigger>
+          <SelectContent>
+            {SHIPPER_FILTERS.map((value) => (
+              <SelectItem key={value} value={value}>
+                {value === "all"
+                  ? "All shippers"
+                  : value === "platform"
+                    ? "Platform"
+                    : "Vendor"}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
           value={fulfillmentStatus}
           onValueChange={(value) => {
             setPage(1)
@@ -239,10 +267,18 @@ export default function AdminOrders() {
             <div key={order._id} className="space-y-3 rounded-lg border p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{order.orderReference}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-medium">{order.orderReference}</p>
+                    <FulfilledByBadge fulfilledBy={order.fulfilledBy} />
+                  </div>
                   <p className="truncate text-sm text-muted-foreground">
                     {order.storefrontName}
                   </p>
+                  {order.checkoutReference ? (
+                    <p className="truncate font-mono text-xs text-muted-foreground">
+                      {order.checkoutReference}
+                    </p>
+                  ) : null}
                 </div>
                 <LogisticsStatusBadge shipment={order.latestShipment} />
               </div>
@@ -307,10 +343,18 @@ export default function AdminOrders() {
               orders.map((order) => (
                 <TableRow key={order._id}>
                   <TableCell>
-                    <p className="font-medium">{order.orderReference}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{order.orderReference}</p>
+                      <FulfilledByBadge fulfilledBy={order.fulfilledBy} />
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       {formatNaira(order.totalAmount)}
                     </p>
+                    {order.checkoutReference ? (
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {order.checkoutReference}
+                      </p>
+                    ) : null}
                   </TableCell>
                   <TableCell className="max-w-[12rem] truncate">
                     {order.storefrontName}

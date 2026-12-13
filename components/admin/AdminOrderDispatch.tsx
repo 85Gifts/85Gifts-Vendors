@@ -11,11 +11,13 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  FulfilledByBadge,
   FulfillmentStatusBadge,
   LogisticsStatusBadge,
   PaymentStatusBadge,
 } from "@/components/admin/OrderStatusBadges"
 import { OrderTrackingPanel } from "@/components/admin/OrderTrackingPanel"
+import { PlatformFulfillmentCard } from "@/components/admin/PlatformFulfillmentCard"
 import { useToast } from "@/components/ui/use-toast"
 import type {
   AdminOrder,
@@ -309,6 +311,17 @@ export default function AdminOrderDispatch() {
       const next = await adminApi.trackLogistics(orderId)
       if (seq !== trackSeq.current) return
       setTrack(next)
+      if (next.fulfillmentStatus) {
+        const syncedStatus = next.fulfillmentStatus
+        setDetail((current) =>
+          current
+            ? {
+                ...current,
+                order: { ...current.order, fulfillmentStatus: syncedStatus },
+              }
+            : current
+        )
+      }
     } catch (err) {
       if (seq !== trackSeq.current) return
       setTrackError(
@@ -543,6 +556,9 @@ export default function AdminOrderDispatch() {
           <h2 className="text-base font-semibold sm:text-lg">Dispatch logistics</h2>
           <p className="truncate text-sm text-muted-foreground">
             {detail.order.orderReference} · {detail.order.storefrontName}
+            {detail.order.checkoutReference
+              ? ` · ${detail.order.checkoutReference}`
+              : ""}
           </p>
         </div>
       </div>
@@ -581,6 +597,7 @@ export default function AdminOrderDispatch() {
           track={track}
           loading={tracking}
           error={trackError}
+          platformOrder={detail.order.fulfilledBy === "platform"}
           onRefresh={() => void loadTrack()}
         />
       )}
@@ -621,7 +638,11 @@ export default function AdminOrderDispatch() {
 
           <ContactFields
             title="Pickup"
-            description="Vendor business. Pickup state is often blank until you choose it."
+            description={
+              detail.order.fulfilledBy === "platform"
+                ? "Platform warehouse. The address is prefilled from server config. Fill any blank fields."
+                : "Vendor business. Pickup state is often blank until you choose it."
+            }
             side="pickup"
             contact={form.pickup}
             errors={fieldErrors}
@@ -746,6 +767,7 @@ export default function AdminOrderDispatch() {
         <aside className="space-y-4 lg:sticky lg:top-4">
           <section className="space-y-3 rounded-lg border p-4">
             <div className="flex flex-wrap items-center gap-2">
+              <FulfilledByBadge fulfilledBy={detail.order.fulfilledBy} />
               <PaymentStatusBadge status={detail.order.paymentStatus} />
               <FulfillmentStatusBadge status={detail.order.fulfillmentStatus} />
               <LogisticsStatusBadge shipment={shipment} />
@@ -791,6 +813,15 @@ export default function AdminOrderDispatch() {
               </p>
             </div>
           </section>
+
+          <PlatformFulfillmentCard
+            order={detail.order}
+            onUpdated={(updated) =>
+              setDetail((current) =>
+                current ? { ...current, order: { ...current.order, ...updated } } : current
+              )
+            }
+          />
 
           <section className="space-y-1 rounded-lg border p-4">
             <p className="text-sm font-medium">Platform delivery cost</p>

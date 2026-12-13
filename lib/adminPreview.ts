@@ -539,12 +539,20 @@ function previewOrderPrefill(order: AdminOrderListItem): LogisticsPrefill {
 
   return {
     provider: 'fez',
-    pickup: {
-      state: '',
-      address: '12 Vendor Street, Ikeja',
-      name: order.storefrontName,
-      phone: '08011112222',
-    },
+    pickup:
+      order.fulfilledBy === 'platform'
+        ? {
+            state: 'Lagos',
+            address: '85Gifts Warehouse, Ikeja',
+            name: '85Gifts',
+            phone: '08099990000',
+          }
+        : {
+            state: '',
+            address: '12 Vendor Street, Ikeja',
+            name: order.storefrontName,
+            phone: '08011112222',
+          },
     dropoff: {
       state: address?.state ?? '',
       address: dropoffAddress,
@@ -600,6 +608,49 @@ export const previewAdminOrders: AdminOrderListItem[] = [
     totalAmount: 15000,
     paymentStatus: 'paid',
     fulfillmentStatus: 'pending',
+    fulfilledBy: 'vendor',
+    checkoutReference: 'CHK-LZ8K2M-9Q1WXA',
+    needsLogistics: true,
+    canDispatch: true,
+    paidAt: '2026-12-11T09:15:00.000Z',
+    createdAt: '2026-12-11T09:10:00.000Z',
+    updatedAt: '2026-12-11T09:15:00.000Z',
+  },
+  {
+    _id: '665f4c7b89c0a8f7e55db005',
+    orderReference: 'ORD-10422',
+    checkoutReference: 'CHK-LZ8K2M-9Q1WXA',
+    storefrontId: '665f4c7b89c0a8f7e55dc001',
+    storefrontSlug: 'acme-gifts',
+    storefrontName: 'Acme Gifts',
+    vendorId: '665f4c7b89c0a8f7e55d8001',
+    customer: {
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      phone: '08030000000',
+    },
+    deliveryAddress: {
+      line1: '14 Allen Avenue',
+      city: 'Ikeja',
+      state: 'Lagos',
+      country: 'Nigeria',
+    },
+    items: [
+      {
+        productId: 'cotton-tee-a1b2c3',
+        name: 'Cotton tee',
+        quantity: 2,
+        unitPrice: 8000,
+        totalPrice: 16000,
+      },
+    ],
+    subtotal: 16000,
+    totalAmount: 16000,
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'pending',
+    fulfilledBy: 'platform',
+    catalogEconomics: { wholesaleTotal: 10000, vendorMargin: 6000 },
+    earningsCredited: false,
     needsLogistics: true,
     canDispatch: true,
     paidAt: '2026-12-11T09:15:00.000Z',
@@ -835,6 +886,13 @@ export function previewTrackOrder(orderId: string): LogisticsTrack {
   }
 
   shipment.canonicalStatus = 'in_transit'
+  if (
+    order.fulfilledBy === 'platform' &&
+    order.fulfillmentStatus !== 'delivered' &&
+    order.fulfillmentStatus !== 'cancelled'
+  ) {
+    order.fulfillmentStatus = 'shipped'
+  }
   const pickedUp = shipment.dispatchedAt ?? order.paidAt ?? order.createdAt
   const pickedUpMs = Date.parse(pickedUp)
   const dispatchedAt = Number.isNaN(pickedUpMs)
@@ -872,11 +930,82 @@ export function previewTrackOrder(orderId: string): LogisticsTrack {
         .filter(Boolean)
         .join(', '),
       recipientState: order.deliveryAddress?.state,
-      senderName: order.storefrontName,
-      senderAddress: '12 Vendor Street, Ikeja',
+      senderName:
+        order.fulfilledBy === 'platform' ? '85Gifts' : order.storefrontName,
+      senderAddress:
+        order.fulfilledBy === 'platform'
+          ? '85Gifts Warehouse, Ikeja'
+          : '12 Vendor Street, Ikeja',
       createdAt: pickedUp,
       timezone: 'Africa/Lagos',
       proofOfDelivery: null,
     },
+    ...(order.fulfilledBy === 'platform'
+      ? { fulfillmentStatus: order.fulfillmentStatus }
+      : {}),
   }
+}
+
+const FULFILLMENT_RANK: Record<string, number> = {
+  pending: 0,
+  processing: 1,
+  shipped: 2,
+  delivered: 3,
+}
+
+export function previewUpdateFulfillment(
+  orderId: string,
+  fulfillmentStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled'
+): AdminOrderListItem {
+  const order = previewAdminOrders.find((item) => item._id === orderId)
+  if (!order) throw new Error('Order not found')
+  if (order.fulfilledBy !== 'platform' || order.paymentStatus !== 'paid') {
+    const error: Error & { status?: number } = new Error(
+      'Only a paid platform order can be updated here'
+    )
+    error.status = 400
+    throw error
+  }
+  if (order.fulfillmentStatus === 'cancelled') {
+    const error: Error & { status?: number } = new Error(
+      'This order is already cancelled'
+    )
+    error.status = 400
+    throw error
+  }
+  if (
+    order.fulfillmentStatus === 'delivered' &&
+    fulfillmentStatus !== 'delivered'
+  ) {
+    const error: Error & { status?: number } = new Error(
+      'Delivered orders cannot move backwards'
+    )
+    error.status = 400
+    throw error
+  }
+  if (
+    fulfillmentStatus !== 'cancelled' &&
+    fulfillmentStatus !== 'delivered' &&
+    (FULFILLMENT_RANK[fulfillmentStatus] ?? 0) <
+      (FULFILLMENT_RANK[order.fulfillmentStatus] ?? 0)
+  ) {
+    const error: Error & { status?: number } = new Error(
+      'Fulfillment status cannot move backwards'
+    )
+    error.status = 400
+    throw error
+  }
+
+  if (fulfillmentStatus === 'delivered') {
+    order.fulfillmentStatus = 'delivered'
+    order.earningsCredited = true
+    order.earnings = {
+      grossAmount: order.catalogEconomics?.vendorMargin,
+      netCredited: order.catalogEconomics?.vendorMargin,
+    }
+  } else {
+    order.fulfillmentStatus = fulfillmentStatus
+  }
+  order.updatedAt = new Date().toISOString()
+  return order
 }

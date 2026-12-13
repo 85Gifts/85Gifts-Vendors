@@ -69,12 +69,10 @@ export function StorefrontProductCard({
         : formatNaira(price)
   const actionLabel = soldOut
     ? 'Sold out'
-    : catalog
-      ? 'Coming soon'
-      : hasVariants
-        ? 'Options'
-        : 'Add'
-  const cannotBuy = soldOut || catalog
+    : hasVariants
+      ? 'Options'
+      : 'Add'
+  const cannotBuy = soldOut
 
   const details = (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -109,11 +107,9 @@ export function StorefrontProductCard({
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {soldOut
                 ? 'Out of stock'
-                : catalog
-                  ? 'Not available to buy yet'
-                  : typeof stock === 'number'
-                    ? `${stock} in stock`
-                    : 'Available'}
+                : typeof stock === 'number'
+                  ? `${stock} in stock`
+                  : 'Available'}
             </p>
           </div>
           {layout === 'list' ? (

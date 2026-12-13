@@ -25,6 +25,7 @@ import {
   PublicStorefrontApiError,
   publicStorefrontApi,
 } from '@/lib/publicStorefrontApi'
+import { saveCheckoutSummary } from '@/lib/checkoutSummary'
 import {
   cartCount,
   cartSubtotal,
@@ -175,6 +176,8 @@ export function StorefrontCheckoutDialog({
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
+          source: item.source === 'catalog' ? 'catalog' : 'own',
+          ...(item.variantKey ? { variantKey: item.variantKey } : {}),
           ...(item.variantSku ? { variantSku: item.variantSku } : {}),
         })),
         callbackUrl: `${window.location.origin}/order/callback?storefront=${encodeURIComponent(
@@ -189,6 +192,8 @@ export function StorefrontCheckoutDialog({
         setSubmitting(false)
         return
       }
+
+      saveCheckoutSummary(order, storefront.slug)
 
       if (order.paymentUrl) {
         onOrderCreated(order)
@@ -258,6 +263,7 @@ export function StorefrontCheckoutDialog({
                   {item.name}
                   {item.variantLabel ? ` · ${item.variantLabel}` : ''} ×{' '}
                   {item.quantity}
+                  {item.source === 'catalog' ? ' · Ships from 85Gifts' : ''}
                 </span>
                 <span className="shrink-0 font-medium text-foreground">
                   {formatNaira(item.unitPrice * item.quantity)}

@@ -7,6 +7,8 @@ import type {
   PublicStorefrontPagination,
   PublicStorefrontProduct,
   PublicStorefrontVariant,
+  StorefrontCheckoutOrder,
+  StorefrontFulfilledBy,
   StorefrontOrderInput,
   StorefrontOrderResult,
 } from '@/app/types/publicStorefront'
@@ -258,17 +260,70 @@ export function normalizePublicStorefrontDetail(
   return { storefront, pagination }
 }
 
+function normalizeFulfilledBy(value: unknown): StorefrontFulfilledBy {
+  return value === 'platform' ? 'platform' : 'vendor'
+}
+
+function normalizeCheckoutOrder(raw: unknown): StorefrontCheckoutOrder | null {
+  const record = asRecord(raw)
+  const orderReference = toStringValue(record.orderReference)
+  if (!orderReference) return null
+  const itemCount = toNumber(record.itemCount, NaN)
+  return {
+    orderReference,
+    fulfilledBy: normalizeFulfilledBy(record.fulfilledBy),
+    totalAmount: toNumber(record.totalAmount),
+    paymentStatus:
+      typeof record.paymentStatus === 'string' ? record.paymentStatus : undefined,
+    fulfillmentStatus:
+      typeof record.fulfillmentStatus === 'string'
+        ? record.fulfillmentStatus
+        : undefined,
+    itemCount: Number.isFinite(itemCount) ? itemCount : undefined,
+  }
+}
+
+function normalizeCheckoutOrders(raw: unknown): StorefrontCheckoutOrder[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map(normalizeCheckoutOrder)
+    .filter((order): order is StorefrontCheckoutOrder => order !== null)
+}
+
 export function normalizeStorefrontOrder(
   json: unknown
 ): StorefrontOrderResult {
   const root = asRecord(json)
   const outer = asRecord(root.data ?? root)
   const data = asRecord(outer.data ?? outer)
+  const orderReference =
+    toStringValue(data.orderReference ?? data.reference) || 'Unknown'
+  const orders = normalizeCheckoutOrders(data.orders)
+  const parcels =
+    orders.length > 0
+      ? orders
+      : orderReference !== 'Unknown'
+        ? [
+            {
+              orderReference,
+              fulfilledBy: normalizeFulfilledBy(data.fulfilledBy),
+              totalAmount: toNumber(data.totalAmount),
+              paymentStatus:
+                typeof data.paymentStatus === 'string'
+                  ? data.paymentStatus
+                  : undefined,
+              fulfillmentStatus:
+                typeof data.fulfillmentStatus === 'string'
+                  ? data.fulfillmentStatus
+                  : undefined,
+            },
+          ]
+        : []
 
   return {
     message: typeof data.message === 'string' ? data.message : undefined,
-    orderReference:
-      toStringValue(data.orderReference ?? data.reference) || 'Unknown',
+    orderReference,
+    checkoutReference: toStringValue(data.checkoutReference) || undefined,
     storefrontName: toStringValue(data.storefrontName),
     totalAmount: toNumber(data.totalAmount),
     paymentUrl:
@@ -283,6 +338,36 @@ export function normalizeStorefrontOrder(
         ? data.fulfillmentStatus
         : undefined,
     paidAt: typeof data.paidAt === 'string' ? data.paidAt : undefined,
+    orders: parcels,
+  }
+}
+
+export function normalizePublicOrderStatus(json: unknown): StorefrontOrderResult {
+  const root = asRecord(json)
+  const outer = asRecord(root.data ?? root)
+  const data = asRecord(outer.data ?? outer)
+  const order = asRecord(data.order ?? data)
+  const primary = normalizeStorefrontOrder({ data: order })
+  const related = normalizeCheckoutOrders(
+    data.relatedOrders ?? order.relatedOrders
+  )
+  const orders = [
+    ...primary.orders,
+    ...related.filter(
+      (parcel) =>
+        !primary.orders.some(
+          (existing) => existing.orderReference === parcel.orderReference
+        )
+    ),
+  ]
+
+  return {
+    ...primary,
+    checkoutReference:
+      primary.checkoutReference ||
+      toStringValue(data.checkoutReference ?? order.checkoutReference) ||
+      undefined,
+    orders,
   }
 }
 
@@ -386,4 +471,9 @@ export const publicStorefrontApi = {
         body: JSON.stringify(input),
       }
     ).then(normalizeStorefrontOrder),
+
+  getOrder: (reference: string): Promise<StorefrontOrderResult> =>
+    request<unknown>(
+      `/api/public/orders/${encodeURIComponent(reference)}`
+    ).then(normalizePublicOrderStatus),
 }

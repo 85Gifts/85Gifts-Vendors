@@ -34,10 +34,10 @@ import {
   buildCartItem,
   cartCount,
   cartSubtotal,
-  isCatalogProduct,
   isProductSoldOut,
   mergeCartItem,
   productHasVariants,
+  variantLabel,
   type StorefrontCartItem,
 } from '@/lib/storefrontCart'
 import type {
@@ -224,7 +224,6 @@ export function PublicStorefrontView({
     variant?: PublicStorefrontVariant,
     quantity = 1
   ) => {
-    if (isCatalogProduct(product)) return
     const incoming = buildCartItem(product, variant, quantity)
     const existing = cart.find((item) => item.key === incoming.key)
 
@@ -237,16 +236,15 @@ export function PublicStorefrontView({
     }
 
     setCart((current) => mergeCartItem(current, incoming))
+    const optionText = variantLabel(variant) || variant?.sku
     toast({
       title: 'Added to cart',
-      description: `${product.name}${
-        variant?.sku ? ` · ${variant.sku}` : ''
-      } added.`,
+      description: `${product.name}${optionText ? ` · ${optionText}` : ''} added.`,
     })
   }
 
   const handleAdd = (product: PublicStorefrontProduct) => {
-    if (isCatalogProduct(product) || isProductSoldOut(product)) return
+    if (isProductSoldOut(product)) return
     if (productHasVariants(product)) {
       setOptionsProduct(product)
       setOptionsOpen(true)

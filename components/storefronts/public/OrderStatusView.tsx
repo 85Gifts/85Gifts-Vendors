@@ -10,6 +10,7 @@ import {
 } from '@animateicons/react/lucide'
 import { PublicFooter } from '@/components/public-footer'
 import { PublicNavbar } from '@/components/public-navbar'
+import { CheckoutParcels } from '@/components/storefronts/public/CheckoutParcels'
 import { formatNaira } from '@/lib/currency'
 import { STOREFRONT_PATTERN_STYLE } from '@/lib/storefrontVisuals'
 
@@ -91,6 +92,8 @@ export function OrderStatusView({
               ) : null}
             </div>
           ) : null}
+
+          <CheckoutParcels reference={reference} />
 
           <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/10 bg-white/[0.025] p-4 text-left text-xs leading-relaxed text-slate-400">
             <MailIcon size={16} className="mt-0.5 shrink-0 text-blue-400" />

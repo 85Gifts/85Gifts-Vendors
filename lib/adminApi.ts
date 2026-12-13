@@ -16,6 +16,7 @@ import type {
   UpdateCategoryBody,
 } from '@/app/types/category'
 import type {
+  AdminOrder,
   AdminOrderDetail,
   AdminOrderListItem,
   ApiFieldError,
@@ -39,6 +40,7 @@ import {
   previewOrderDetail,
   previewDispatchOrder,
   previewTrackOrder,
+  previewUpdateFulfillment,
   previewList,
 } from '@/lib/adminPreview'
 
@@ -211,7 +213,23 @@ function toLogisticsTrack(json: any): LogisticsTrack {
     providerStatus: String(source.providerStatus ?? source.status ?? ''),
     history: Array.isArray(source.history) ? source.history : [],
     order: source.order && typeof source.order === 'object' ? source.order : undefined,
+    fulfillmentStatus:
+      typeof source.fulfillmentStatus === 'string'
+        ? source.fulfillmentStatus
+        : typeof source.order?.fulfillmentStatus === 'string'
+          ? source.order.fulfillmentStatus
+          : undefined,
+    syncError: typeof source.syncError === 'string' ? source.syncError : undefined,
   }
+}
+
+function toUpdatedAdminOrder(json: any): AdminOrder {
+  const payload = inner(json)
+  const order = payload?.order ?? payload?.data?.order
+  if (!order || typeof order !== 'object') {
+    throw new Error(payload?.message || 'Could not update this order')
+  }
+  return order as AdminOrder
 }
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -618,6 +636,7 @@ export const adminApi = {
     paymentStatus?: string
     fulfillmentStatus?: string
     needsLogistics?: boolean
+    fulfilledBy?: string
   }): Promise<ListResult<AdminOrderListItem>> => {
     if (ADMIN_PREVIEW) {
       const search = params.search?.trim().toLowerCase()
@@ -625,6 +644,10 @@ export const adminApi = {
         if (params.needsLogistics && !order.needsLogistics) return false
         if (params.paymentStatus && order.paymentStatus !== params.paymentStatus) {
           return false
+        }
+        if (params.fulfilledBy) {
+          const shipper = order.fulfilledBy === 'platform' ? 'platform' : 'vendor'
+          if (shipper !== params.fulfilledBy) return false
         }
         if (
           params.fulfillmentStatus &&
@@ -635,6 +658,7 @@ export const adminApi = {
         if (!search) return true
         const haystack = [
           order.orderReference,
+          order.checkoutReference,
           order.customer.name,
           order.customer.email,
           order.storefrontName,
@@ -654,6 +678,7 @@ export const adminApi = {
         paymentStatus: params.paymentStatus,
         fulfillmentStatus: params.fulfillmentStatus,
         needsLogistics: params.needsLogistics ? 'true' : undefined,
+        fulfilledBy: params.fulfilledBy,
       })}`
     )
     return toAdminOrderList(json)
@@ -686,6 +711,21 @@ export const adminApi = {
       `/api/admin/orders/${encodeURIComponent(orderId)}/logistics/track`
     )
     return toLogisticsTrack(json)
+  },
+
+  updateFulfillment: async (
+    orderId: string,
+    fulfillmentStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled'
+  ): Promise<AdminOrder> => {
+    if (ADMIN_PREVIEW) return previewUpdateFulfillment(orderId, fulfillmentStatus)
+    const json = await request(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/fulfillment`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ fulfillmentStatus }),
+      }
+    )
+    return toUpdatedAdminOrder(json)
   },
 
   pendingOperationRequestCount: async (): Promise<number> => {

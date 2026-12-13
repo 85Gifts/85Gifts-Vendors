@@ -118,6 +118,11 @@ export function StorefrontCartSheet({
                             {item.variantLabel}
                           </p>
                         ) : null}
+                        {item.source === 'catalog' ? (
+                          <p className="mt-0.5 text-xs text-slate-500">
+                            Ships from 85Gifts
+                          </p>
+                        ) : null}
                       </div>
                       <button
                         type="button"

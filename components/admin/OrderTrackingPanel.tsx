@@ -25,11 +25,13 @@ export function OrderTrackingPanel({
   track,
   loading,
   error,
+  platformOrder,
   onRefresh,
 }: {
   track: LogisticsTrack | null
   loading: boolean
   error: string
+  platformOrder?: boolean
   onRefresh: () => void
 }) {
   const proofUrl = proofOfDeliveryUrl(track?.order?.proofOfDelivery)
@@ -40,8 +42,9 @@ export function OrderTrackingPanel({
         <div className="space-y-2">
           <h3 className="font-medium">Fez tracking</h3>
           <p className="text-sm text-muted-foreground">
-            Live status from Fez. Refresh to update it. This does not change
-            the order fulfillment status.
+            {platformOrder
+              ? "Refresh to pull the latest Fez status. On a platform order, that can mark it shipped or delivered and pay the vendor's margin once. Webhooks are not connected."
+              : "Refresh to pull the latest Fez status. This does not change fulfillment for orders the vendor ships. Webhooks are not connected."}
           </p>
           {track && (
             <div className="flex flex-wrap items-center gap-2">
@@ -65,6 +68,13 @@ export function OrderTrackingPanel({
       {error && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
           {error}
+        </div>
+      )}
+
+      {track?.syncError && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          Fez status was read, but the order was not updated: {track.syncError}.
+          Refresh to retry the margin credit.
         </div>
       )}
 

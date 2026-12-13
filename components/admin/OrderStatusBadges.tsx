@@ -81,6 +81,22 @@ export function ProviderStatusBadge({ status }: { status: string }) {
   )
 }
 
+export function FulfilledByBadge({
+  fulfilledBy,
+}: {
+  fulfilledBy?: string
+}) {
+  if (fulfilledBy !== "platform") return null
+  return (
+    <Badge
+      variant="outline"
+      className="border-transparent bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"
+    >
+      Platform
+    </Badge>
+  )
+}
+
 export function LogisticsStatusBadge({
   shipment,
 }: {

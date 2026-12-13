@@ -8,6 +8,7 @@ const LIST_QUERY_KEYS = [
   'paymentStatus',
   'fulfillmentStatus',
   'needsLogistics',
+  'fulfilledBy',
 ]
 
 export async function GET(request: NextRequest) {
