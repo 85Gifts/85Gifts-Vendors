@@ -659,10 +659,12 @@ export const adminApi = {
         const haystack = [
           order.orderReference,
           order.checkoutReference,
-          order.customer.name,
-          order.customer.email,
+          order.externalReference,
+          order.customer?.name,
+          order.customer?.email,
           order.storefrontName,
         ]
+          .filter(Boolean)
           .join(' ')
           .toLowerCase()
         return haystack.includes(search)

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -44,20 +46,32 @@ export function PlatformFulfillmentCard({
   const [status, setStatus] = useState<PlatformStatus>(options[0] ?? "delivered")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [confirmDispatchedCancel, setConfirmDispatchedCancel] = useState(false)
 
   useEffect(() => {
     setStatus(FORWARD[order.fulfillmentStatus]?.[0] ?? "delivered")
     setError("")
+    setConfirmDispatchedCancel(false)
   }, [order._id, order.fulfillmentStatus])
 
   if (order.fulfilledBy !== "platform") return null
+
+  const apiOrder = order.channel === "api"
+  const alreadyDispatched =
+    order.fulfillmentStatus === "processing" || order.fulfillmentStatus === "shipped"
+  const refundPending =
+    apiOrder &&
+    order.fulfillmentStatus === "cancelled" &&
+    order.paymentStatus !== "refunded"
 
   const margin = order.catalogEconomics?.vendorMargin
   const wholesale = order.catalogEconomics?.wholesaleTotal
   const creditedAmount =
     order.earnings?.netCredited ?? order.earnings?.grossAmount ?? margin
   const retryDelivery =
-    order.fulfillmentStatus === "delivered" && order.earningsCredited !== true
+    !apiOrder &&
+    order.fulfillmentStatus === "delivered" &&
+    order.earningsCredited !== true
 
   const apply = async (next: PlatformStatus) => {
     setSaving(true)
@@ -74,7 +88,9 @@ export function PlatformFulfillmentCard({
             : "Fulfillment updated",
         description:
           next === "cancelled"
-            ? "The shopper is not refunded automatically."
+            ? apiOrder
+              ? "The vendor's wallet is refunded."
+              : "The shopper is not refunded automatically."
             : undefined,
         variant: "success",
       })
@@ -88,14 +104,33 @@ export function PlatformFulfillmentCard({
   return (
     <section className="space-y-3 rounded-lg border p-4">
       <div>
-        <h3 className="text-sm font-medium">Platform order</h3>
+        <h3 className="text-sm font-medium">{apiOrder ? "API order" : "Platform order"}</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          85Gifts ships this catalog order. The vendor is paid their margin
-          once, when it is delivered. No extra fee is taken.
+          {apiOrder
+            ? "Placed through the vendor's API and paid from their funded wallet. Delivery pays no margin. Cancelling refunds that wallet, including after dispatch."
+            : "85Gifts ships this catalog order. The vendor is paid their margin once, when it is delivered. No extra fee is taken."}
         </p>
       </div>
 
-      {typeof margin === "number" && (
+      {apiOrder ? (
+        <div className="space-y-1 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted-foreground">Wallet debit</span>
+            <span>{formatNaira(order.totalAmount)}</span>
+          </div>
+          {order.externalReference ? (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted-foreground">Integrator reference</span>
+              <span className="font-mono text-xs">{order.externalReference}</span>
+            </div>
+          ) : null}
+          <p className="text-xs text-muted-foreground">
+            {order.paymentStatus === "refunded"
+              ? "Refunded to the vendor's wallet."
+              : "No vendor margin is paid when this order is delivered."}
+          </p>
+        </div>
+      ) : typeof margin === "number" ? (
         <div className="space-y-1 text-sm">
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Vendor margin</span>
@@ -120,7 +155,7 @@ export function PlatformFulfillmentCard({
             </p>
           )}
         </div>
-      )}
+      ) : null}
 
       {retryDelivery && (
         <div className="space-y-2">
@@ -140,10 +175,25 @@ export function PlatformFulfillmentCard({
       )}
 
       {order.fulfillmentStatus === "cancelled" && (
-        <p className="text-sm text-muted-foreground">
-          Cancelled platform orders are not refunded here. Refund the shopper
-          in Paystack. The vendor margin was not paid.
-        </p>
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {apiOrder
+              ? order.paymentStatus === "refunded"
+                ? "Cancelled. The wholesale amount was refunded to the vendor's wallet."
+                : "Cancelled, but the wallet refund has not completed. Send cancelled again to retry. It never refunds twice."
+              : "Cancelled platform orders are not refunded here. Refund the shopper in Paystack. The vendor margin was not paid."}
+          </p>
+          {refundPending && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={saving}
+              onClick={() => void apply("cancelled")}
+            >
+              {saving ? "Retrying…" : "Retry wallet refund"}
+            </Button>
+          )}
+        </div>
       )}
 
       {options.length > 0 && (
@@ -164,16 +214,40 @@ export function PlatformFulfillmentCard({
             </SelectContent>
           </Select>
           {status === "cancelled" && (
-            <p className="text-xs text-muted-foreground">
-              Cancelling does not refund the shopper. Refund the payment in
-              Paystack.
-            </p>
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">
+                {apiOrder
+                  ? "Cancelling refunds the vendor's wallet immediately. A repeat does not refund twice."
+                  : "Cancelling does not refund the shopper. Refund the payment in Paystack."}
+              </p>
+              {apiOrder && alreadyDispatched && (
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="confirm-dispatched-cancel"
+                    className="mt-0.5"
+                    checked={confirmDispatchedCancel}
+                    onCheckedChange={(checked) =>
+                      setConfirmDispatchedCancel(checked === true)
+                    }
+                  />
+                  <Label htmlFor="confirm-dispatched-cancel" className="text-xs font-normal">
+                    This order is already dispatched. Cancel it and refund the wallet anyway.
+                  </Label>
+                </div>
+              )}
+            </div>
           )}
           <Button
             type="button"
             variant="outline"
             className="w-full"
-            disabled={saving}
+            disabled={
+              saving ||
+              (apiOrder &&
+                status === "cancelled" &&
+                alreadyDispatched &&
+                !confirmDispatchedCancel)
+            }
             onClick={() => void apply(status)}
           >
             {saving ? "Saving…" : "Update fulfillment"}

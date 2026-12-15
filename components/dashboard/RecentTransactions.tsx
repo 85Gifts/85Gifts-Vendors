@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { walletCategoryLabel } from "@/lib/walletCategories"
 
 export interface Transaction {
   _id: string
@@ -163,8 +164,8 @@ export default function RecentTransactions({
                       </div>
                     </td>
                     <td className="px-3 sm:px-6 py-4">
-                      <span className="px-2 py-1 bg-muted text-foreground rounded-full text-xs font-medium capitalize">
-                        {transaction.category}
+                      <span className="px-2 py-1 bg-muted text-foreground rounded-full text-xs font-medium">
+                        {walletCategoryLabel(transaction.category)}
                       </span>
                     </td>
                     <td className="px-3 sm:px-6 py-4">

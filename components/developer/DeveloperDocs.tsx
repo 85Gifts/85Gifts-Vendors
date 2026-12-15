@@ -92,6 +92,30 @@ const ENDPOINTS = [
   { path: "/v1/catalog/changes", note: "Changes feed. Use since or cursor to keep a local copy in sync." },
 ]
 
+const ORDER_ENDPOINTS = [
+  { method: "POST", path: "/v1/orders/quote", scope: "orders:read", note: "Dry run. Wholesale total and whether the wallet covers it. Charges nothing." },
+  { method: "POST", path: "/v1/orders", scope: "orders:write", note: "Place an order. The wholesale total is debited at once." },
+  { method: "GET", path: "/v1/orders", scope: "orders:read", note: "List your API orders. Filter with status or reference." },
+  { method: "GET", path: "/v1/orders/:id", scope: "orders:read", note: "One order, including the tracking number once it is dispatched." },
+  { method: "POST", path: "/v1/orders/:id/cancel", scope: "orders:write", note: "Cancel before dispatch and refund the wallet." },
+  { method: "GET", path: "/v1/wallet", scope: "orders:read", note: "Funded balance that orders can spend." },
+]
+
+const ORDER_EXAMPLE = `const res = await fetch("${API_HOST}/v1/orders", {
+  method: "POST",
+  headers: {
+    Authorization: \`Bearer \${process.env.ORDERS_API_KEY}\`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    reference: "SHOP-1042",
+    recipient: { name: "Ada Okonkwo", email: "ada@example.com", phone: "08012345678" },
+    deliveryAddress: { line1: "10 Example Street", city: "Ikeja", state: "Lagos" },
+    items: [{ productId: "cotton-tee-a1b2c3", variantSku: "TEE-XL-BLK", quantity: 2 }],
+  }),
+});
+const { data } = await res.json();`
+
 const ERRORS = [
   ["401", "API_KEY_REQUIRED", "No key was sent"],
   ["401", "INVALID_API_KEY", "Malformed or unknown key (dashboard tokens are rejected)"],
@@ -101,6 +125,10 @@ const ERRORS = [
   ["403", "INSUFFICIENT_SCOPE", "The key lacks the scope for this route"],
   ["400", "VALIDATION_ERROR", "Bad query. The message names the field"],
   ["404", "NOT_FOUND", "Unknown product or route"],
+  ["422", "PRODUCT_UNAVAILABLE", "Unpublished, removed, or marked unavailable"],
+  ["409", "REFERENCE_CONFLICT", "That reference was already used with a different order"],
+  ["409", "ORDER_NOT_CANCELLABLE", "The order was already dispatched or cancelled"],
+  ["402", "INSUFFICIENT_BALANCE", "The funded wallet balance cannot cover the wholesale total"],
   ["429", "RATE_LIMIT_EXCEEDED", "Over the application's per-minute limit"],
 ]
 
@@ -119,7 +147,9 @@ export function QuickStart() {
       <CodeBlock label="Node.js" code={NODE_EXAMPLE} />
       <p className="text-xs text-muted-foreground">
         You can also send the key as an <code>X-API-Key</code> header. Prices are wholesale
-        prices in NGN; charge your own customers whatever you like.
+        prices in NGN; charge your own customers whatever you like. To place orders, turn on{" "}
+        <code>orders:write</code> and create a new key. That key spends the funded wallet
+        balance. The docs tab lists the order endpoints.
       </p>
     </section>
   )
@@ -153,8 +183,8 @@ export function DeveloperDocs() {
       <section className="space-y-2">
         <h3 className="text-base font-semibold">Endpoints</h3>
         <p className="text-sm text-muted-foreground">
-          All endpoints are <code>GET</code> and need the <code>catalog:read</code> scope, which
-          every application has.
+          Catalog endpoints need the <code>catalog:read</code> scope. Ordering is separate
+          and is off until you turn on <code>orders:read</code> or <code>orders:write</code>.
         </p>
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
@@ -171,6 +201,65 @@ export function DeveloperDocs() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Orders API</h2>
+        <p className="text-sm text-muted-foreground">
+          Your server buys catalog products at live wholesale and the platform ships them to
+          your customer. The wholesale total is debited from your funded wallet balance when
+          the order is placed. Sales earnings cannot be spent, and money reserved for a
+          pending withdrawal is excluded. There is no payment link and no delivery fee.
+        </p>
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <strong>orders:write spends money.</strong> A key with it can drain the funded
+          balance with no confirmation and no spend limit. Keep it on a server, and revoke
+          it if it leaks. A key that only needs to look up orders should have{" "}
+          <code>orders:read</code> and not <code>orders:write</code>.
+        </div>
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-sm">
+            <tbody>
+              {ORDER_ENDPOINTS.map((endpoint) => (
+                <tr key={endpoint.path} className="border-b last:border-0 align-top">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
+                    <Badge variant="outline" className="mr-2">{endpoint.method}</Badge>
+                    {endpoint.path}
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    <span className="font-mono text-xs">{endpoint.scope}</span>
+                    {" · "}
+                    {endpoint.note}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>
+            Send your own <code>reference</code>. The same reference and body again returns
+            the original order and does not debit twice. The same reference with a different
+            body returns <code>409 REFERENCE_CONFLICT</code>.
+          </li>
+          <li>
+            Cancel with <code>POST /v1/orders/:id/cancel</code> only before the platform
+            dispatches the order. The wallet is refunded once. After dispatch the platform
+            cancels it, which also refunds the wallet.
+          </li>
+          <li>
+            Delivery pays you nothing here. Your margin is what you charged your own customer.
+          </li>
+          <li>
+            There are no webhooks. Poll <code>GET /v1/orders/:id</code> every few minutes.
+            A tracking number appears on the order once it is dispatched.
+          </li>
+          <li>
+            New scopes do not upgrade keys you already created. Create a new key after you
+            add <code>orders:read</code> or <code>orders:write</code> to an application.
+          </li>
+        </ul>
+        <CodeBlock label="Place an order" code={ORDER_EXAMPLE} />
       </section>
 
       <section className="space-y-2">

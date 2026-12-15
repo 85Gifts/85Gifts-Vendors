@@ -42,7 +42,9 @@ import {
   MAX_ACTIVE_KEYS_PER_APPLICATION,
   type ApiApplication,
   type ApiKey,
+  type ApiScope,
 } from "@/app/types/apiAccess"
+import { ApiScopeFields } from "./ApiScopes"
 import { ApplicationFormDialog } from "./ApplicationFormDialog"
 import { QuickStart } from "./DeveloperDocs"
 import { SecretRevealDialog } from "./SecretRevealDialog"
@@ -75,6 +77,7 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
   const [showCreateKey, setShowCreateKey] = useState(false)
   const [keyName, setKeyName] = useState("")
   const [expiresOn, setExpiresOn] = useState("")
+  const [keyScopes, setKeyScopes] = useState<ApiScope[]>([])
   const [keyFieldError, setKeyFieldError] = useState("")
   const [creatingKey, setCreatingKey] = useState(false)
   // Held in component state only. Never persisted anywhere.
@@ -111,6 +114,7 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
   const openCreateKey = () => {
     setKeyName("")
     setExpiresOn("")
+    setKeyScopes(application?.scopes?.length ? [...application.scopes] : ["catalog:read"])
     setKeyFieldError("")
     setShowCreateKey(true)
   }
@@ -119,6 +123,7 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
     const name = keyName.trim()
     if (!name) return setKeyFieldError("Key name is required")
     if (name.length > 100) return setKeyFieldError("Use 100 characters or fewer")
+    if (keyScopes.length === 0) return setKeyFieldError("Choose at least one scope")
 
     let expiresAt: string | undefined
     if (expiresOn) {
@@ -132,9 +137,12 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
     setCreatingKey(true)
     setKeyFieldError("")
     try {
+      const allowed = application?.scopes ?? []
+      const limited = keyScopes.length < allowed.length
       const created = await apiAccessApi.createKey(applicationId, {
         name,
         ...(expiresAt ? { expiresAt } : {}),
+        ...(limited ? { scopes: keyScopes } : {}),
       })
       setShowCreateKey(false)
       setSecret({ value: created.secret, name: created.key.name })
@@ -344,7 +352,12 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
               ) : (
                 keys.map((key) => (
                   <TableRow key={key.id}>
-                    <TableCell className="font-medium">{key.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <p>{key.name}</p>
+                      <p className="mt-1 font-mono text-[11px] font-normal text-muted-foreground">
+                        {(key.scopes ?? []).join(" · ") || "—"}
+                      </p>
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{key.prefix}…</TableCell>
                     <TableCell>
                       <KeyStatusBadge status={key.status} />
@@ -398,7 +411,7 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
       />
 
       <Dialog open={showCreateKey} onOpenChange={(open) => !creatingKey && setShowCreateKey(open)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Create API key</DialogTitle>
             <DialogDescription>
@@ -426,6 +439,26 @@ export default function ApplicationDetail({ applicationId }: { applicationId: st
                 onChange={(event) => setExpiresOn(event.target.value)}
               />
               <p className="text-xs text-muted-foreground">Leave empty for a key that never expires.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Scopes</Label>
+              <ApiScopeFields
+                idPrefix="key-scope"
+                available={application?.scopes}
+                selected={keyScopes}
+                onChange={setKeyScopes}
+              />
+              <p className="text-xs text-muted-foreground">
+                Leave every scope selected to give this key everything the application
+                allows. Uncheck one to make a narrower key.
+              </p>
+              {keyScopes.includes("orders:write") ? (
+                <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  This key can spend the funded wallet balance with no confirmation and
+                  no spend limit. Use it only on a server, and revoke it if it leaks.
+                  A read-only key is safer for anything that only needs to look up orders.
+                </p>
+              ) : null}
             </div>
             {keyFieldError ? <p className="text-sm text-destructive">{keyFieldError}</p> : null}
           </div>

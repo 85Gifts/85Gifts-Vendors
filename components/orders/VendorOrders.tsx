@@ -31,7 +31,7 @@ import { describeError } from "@/lib/apiErrors"
 import { formatNaira } from "@/lib/currency"
 import { formatRelativeTime } from "@/lib/formatTime"
 import { vendorOrdersApi } from "@/lib/vendorOrdersApi"
-import { orderShipper, type VendorOrder, type VendorOrderFulfilledBy, type VendorOrderFulfillmentStatus } from "@/app/types/vendorOrder"
+import { orderShipper, orderSourceLabel, isApiOrder, type VendorOrder, type VendorOrderFulfilledBy, type VendorOrderFulfillmentStatus } from "@/app/types/vendorOrder"
 
 const PAGE_SIZE = 20
 
@@ -42,6 +42,14 @@ function itemCount(order: VendorOrder): number {
 }
 
 function EarningsCell({ order }: { order: VendorOrder }) {
+  if (isApiOrder(order)) {
+    return (
+      <span className="text-sm text-muted-foreground">
+        —
+        <span className="block text-xs">No earnings</span>
+      </span>
+    )
+  }
   if (orderShipper(order) !== "platform") {
     if (order.earningsCredited && typeof order.earnings?.netCredited === "number") {
       return (
@@ -164,8 +172,8 @@ export default function VendorOrders() {
           <h2 className="text-base font-semibold sm:text-lg">Orders</h2>
           <p className="text-sm text-muted-foreground">
             Paid orders for your products are yours to update. Catalog orders
-            are fulfilled by 85gifts, and the margin is paid when they are
-            delivered.
+            and API orders are fulfilled by 85gifts. An API order is paid from
+            your wallet and earns no margin.
           </p>
         </div>
         <Button
@@ -248,12 +256,13 @@ export default function VendorOrders() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{order.orderReference}</p>
                   <p className="truncate text-sm text-muted-foreground">
-                    {order.customer?.name} · {order.storefrontName}
+                    {order.customer?.name} · {orderSourceLabel(order)}
                   </p>
                 </div>
                 {orderShipper(order) === "platform" && (
                   <Badge variant="secondary">Fulfilled by 85gifts</Badge>
                 )}
+                {isApiOrder(order) && <Badge variant="outline">API</Badge>}
               </div>
               <div className="flex flex-wrap gap-2">
                 <PaymentStatusBadge status={order.paymentStatus} />
@@ -276,7 +285,7 @@ export default function VendorOrders() {
             <TableRow>
               <TableHead>Order</TableHead>
               <TableHead>Customer</TableHead>
-              <TableHead>Storefront</TableHead>
+              <TableHead>Source</TableHead>
               <TableHead>Items</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Earnings</TableHead>
@@ -310,6 +319,11 @@ export default function VendorOrders() {
                         Fulfilled by 85gifts
                       </Badge>
                     )}
+                    {isApiOrder(order) && (
+                      <Badge variant="outline" className="mt-1 ml-1">
+                        API
+                      </Badge>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {formatRelativeTime(order.createdAt)}
                     </p>
@@ -320,7 +334,7 @@ export default function VendorOrders() {
                       {order.customer?.email}
                     </p>
                   </TableCell>
-                  <TableCell>{order.storefrontName}</TableCell>
+                  <TableCell>{orderSourceLabel(order)}</TableCell>
                   <TableCell>{itemCount(order)}</TableCell>
                   <TableCell>{formatNaira(order.totalAmount)}</TableCell>
                   <TableCell>

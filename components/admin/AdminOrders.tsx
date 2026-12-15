@@ -40,6 +40,10 @@ import type {
 
 const PAGE_SIZE = 20
 
+function sourceLabel(order: { channel?: string; storefrontName?: string }) {
+  return order.channel === "api" ? "API" : order.storefrontName || "—"
+}
+
 const PAYMENT_FILTERS: Array<OrderPaymentStatus | "all"> = [
   "all",
   "paid",
@@ -146,10 +150,11 @@ export default function AdminOrders() {
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold sm:text-lg">Storefront orders</h2>
+          <h2 className="text-base font-semibold sm:text-lg">Orders</h2>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Paid orders stay here until you dispatch Fez. Delivery is free for
-            the customer. The platform pays Fez.
+            Paid storefront and API orders stay here until you dispatch Fez.
+            Delivery is free for the customer. The platform pays Fez. API
+            orders are already paid from the vendor&apos;s wallet.
           </p>
         </div>
         <Button
@@ -272,7 +277,8 @@ export default function AdminOrders() {
                     <FulfilledByBadge fulfilledBy={order.fulfilledBy} />
                   </div>
                   <p className="truncate text-sm text-muted-foreground">
-                    {order.storefrontName}
+                    {sourceLabel(order)}
+                    {order.externalReference ? ` · ${order.externalReference}` : ""}
                   </p>
                   {order.checkoutReference ? (
                     <p className="truncate font-mono text-xs text-muted-foreground">
@@ -312,7 +318,7 @@ export default function AdminOrders() {
           <TableHeader>
             <TableRow>
               <TableHead>Order</TableHead>
-              <TableHead>Storefront</TableHead>
+              <TableHead>Source</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Payment</TableHead>
               <TableHead>Fulfillment</TableHead>
@@ -357,7 +363,12 @@ export default function AdminOrders() {
                     ) : null}
                   </TableCell>
                   <TableCell className="max-w-[12rem] truncate">
-                    {order.storefrontName}
+                    <p className="truncate">{sourceLabel(order)}</p>
+                    {order.externalReference ? (
+                      <p className="truncate font-mono text-xs text-muted-foreground">
+                        {order.externalReference}
+                      </p>
+                    ) : null}
                   </TableCell>
                   <TableCell className="max-w-[14rem]">
                     <p className="truncate">{order.customer?.name || "—"}</p>

@@ -33,6 +33,8 @@ export type LogisticsProviderId = 'fez'
 
 export type FulfilledBy = 'vendor' | 'platform'
 
+export type OrderChannel = 'storefront' | 'api'
+
 export interface CatalogEconomics {
   wholesaleTotal: number
   vendorMargin: number
@@ -76,9 +78,15 @@ export interface OrderDeliveryAddress {
 export interface AdminOrder {
   _id: string
   orderReference: string
-  storefrontId: string
-  storefrontSlug: string
-  storefrontName: string
+  /** Absent on API orders. */
+  storefrontId?: string
+  storefrontSlug?: string
+  storefrontName?: string
+  /** Missing on older orders. Treat as storefront. */
+  channel?: OrderChannel
+  /** The integrator's reference on API orders. */
+  externalReference?: string
+  paymentMethod?: 'paystack' | 'wallet'
   vendorId: string
   customer: {
     name: string

@@ -5,7 +5,7 @@ export interface Pagination {
   pages: number
 }
 
-export type ApiScope = 'catalog:read'
+export type ApiScope = 'catalog:read' | 'orders:read' | 'orders:write'
 export type ApplicationStatus = 'active' | 'suspended'
 export type ApiKeyStatus = 'active' | 'revoked' | 'expired'
 
@@ -43,6 +43,8 @@ export interface ApiKey {
 export interface CreateApplicationBody {
   name: string
   description?: string
+  /** Omitted means catalog:read only. */
+  scopes?: ApiScope[]
 }
 
 export type UpdateApplicationBody = Partial<CreateApplicationBody>
@@ -50,6 +52,8 @@ export type UpdateApplicationBody = Partial<CreateApplicationBody>
 export interface CreateKeyBody {
   name: string
   expiresAt?: string
+  /** Subset of the application's scopes. Omitted means all of them. */
+  scopes?: ApiScope[]
 }
 
 export interface CreatedKeyResponse {

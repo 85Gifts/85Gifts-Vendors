@@ -537,7 +537,8 @@ export default function AdminOrderDispatch() {
     )
   }
 
-  const editable = detail.canDispatch && !submitting
+  const cancelledOrder = detail.order.fulfillmentStatus === "cancelled"
+  const editable = detail.canDispatch && !submitting && !cancelledOrder
   const shipment = detail.latestShipment
   const fezId =
     shipment?.status === "created" && shipment.externalId
@@ -555,7 +556,14 @@ export default function AdminOrderDispatch() {
         <div className="min-w-0">
           <h2 className="text-base font-semibold sm:text-lg">Dispatch logistics</h2>
           <p className="truncate text-sm text-muted-foreground">
-            {detail.order.orderReference} · {detail.order.storefrontName}
+            {detail.order.orderReference}
+            {" · "}
+            {detail.order.channel === "api"
+              ? "API"
+              : detail.order.storefrontName || "—"}
+            {detail.order.externalReference
+              ? ` · ${detail.order.externalReference}`
+              : ""}
             {detail.order.checkoutReference
               ? ` · ${detail.order.checkoutReference}`
               : ""}
@@ -566,6 +574,12 @@ export default function AdminOrderDispatch() {
       <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
         Delivery is free to the customer. The platform pays Fez.
       </div>
+
+      {detail.order.fulfillmentStatus === "cancelled" && (
+        <div className="rounded-lg border px-4 py-3 text-sm">
+          This order is cancelled, so it cannot be dispatched.
+        </div>
+      )}
 
       {detail.order.paymentStatus !== "paid" && (
         <div className="rounded-lg border px-4 py-3 text-sm">
@@ -800,7 +814,7 @@ export default function AdminOrderDispatch() {
                 <span>{formatNaira(detail.order.subtotal)}</span>
               </div>
               <div className="flex justify-between gap-3 font-medium">
-                <span>Customer total</span>
+                <span>{detail.order.channel === "api" ? "Wholesale (wallet)" : "Customer total"}</span>
                 <span>{formatNaira(detail.order.totalAmount)}</span>
               </div>
             </div>
@@ -844,7 +858,7 @@ export default function AdminOrderDispatch() {
             )}
           </section>
 
-          {detail.canDispatch ? (
+          {detail.canDispatch && !cancelledOrder ? (
             <Button
               type="submit"
               className="w-full"

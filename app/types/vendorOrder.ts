@@ -14,6 +14,8 @@ export type VendorOrderFulfillmentStatus =
 
 export type VendorOrderFulfilledBy = 'vendor' | 'platform'
 
+export type VendorOrderChannel = 'storefront' | 'api'
+
 export interface VendorOrderItem {
   source?: 'own' | 'catalog'
   productId?: string
@@ -50,9 +52,14 @@ export interface VendorOrder {
   _id: string
   orderReference: string
   checkoutReference?: string
-  storefrontId: string
-  storefrontSlug: string
-  storefrontName: string
+  /** Absent on API orders. */
+  storefrontId?: string
+  storefrontSlug?: string
+  storefrontName?: string
+  /** Missing on older orders. Treat as storefront. */
+  channel?: VendorOrderChannel
+  /** The integrator's own reference on API orders. */
+  externalReference?: string
   vendorId: string
   customer: { name: string; email: string; phone?: string }
   deliveryAddress?: VendorOrderAddress
@@ -60,7 +67,13 @@ export interface VendorOrder {
   subtotal: number
   totalAmount: number
   paymentStatus: VendorOrderPaymentStatus
-  paymentMethod?: 'paystack'
+  /** `wallet` for API orders. */
+  paymentMethod?: 'paystack' | 'wallet'
+  walletPayment?: {
+    amount: number
+    transactionRef: string
+    refundTransactionRef?: string
+  }
   paidAt?: string
   cancelledAt?: string
   refundedAt?: string
@@ -84,4 +97,15 @@ export interface VendorOrdersPage {
 
 export function orderShipper(order: { fulfilledBy?: string }): VendorOrderFulfilledBy {
   return order.fulfilledBy === 'platform' ? 'platform' : 'vendor'
+}
+
+export function isApiOrder(order: { channel?: string }): boolean {
+  return order.channel === 'api'
+}
+
+export function orderSourceLabel(order: {
+  channel?: string
+  storefrontName?: string
+}): string {
+  return isApiOrder(order) ? 'API' : order.storefrontName || '—'
 }

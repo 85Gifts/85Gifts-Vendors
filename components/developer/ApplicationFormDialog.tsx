@@ -16,7 +16,8 @@ import {
 import { useToast } from "@/components/ui/use-toast"
 import { apiAccessApi } from "@/lib/apiAccessApi"
 import { describeError, isApiRequestError } from "@/lib/apiErrors"
-import type { ApiApplication } from "@/app/types/apiAccess"
+import { ApiScopeFields } from "@/components/developer/ApiScopes"
+import type { ApiApplication, ApiScope } from "@/app/types/apiAccess"
 
 /** Create (no `application`) or edit (with `application`) an API application. */
 export function ApplicationFormDialog({
@@ -37,6 +38,7 @@ export function ApplicationFormDialog({
   const editing = Boolean(application)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
+  const [scopes, setScopes] = useState<ApiScope[]>(["catalog:read"])
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -44,6 +46,9 @@ export function ApplicationFormDialog({
     if (open) {
       setName(application?.name ?? "")
       setDescription(application?.description ?? "")
+      setScopes(
+        application?.scopes?.length ? [...application.scopes] : ["catalog:read"]
+      )
       setErrors({})
     }
   }, [open, application])
@@ -57,8 +62,13 @@ export function ApplicationFormDialog({
     if (trimmedDescription.length > 500) {
       nextErrors.description = "Use 500 characters or fewer"
     }
+    if (scopes.length === 0) nextErrors.scopes = "Choose at least one scope"
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
+
+    const previous = application?.scopes ?? []
+    const added = scopes.filter((scope) => !previous.includes(scope))
+    const removed = previous.filter((scope) => !scopes.includes(scope))
 
     setSaving(true)
     try {
@@ -66,16 +76,24 @@ export function ApplicationFormDialog({
         ? await apiAccessApi.updateApplication(application.id, {
             name: trimmedName,
             description: trimmedDescription,
+            scopes,
           })
         : await apiAccessApi.createApplication({
             name: trimmedName,
+            scopes,
             ...(trimmedDescription ? { description: trimmedDescription } : {}),
           })
       onOpenChange(false)
       onSaved(saved)
+      const scopeNote =
+        editing && added.length > 0
+          ? " Existing keys keep their previous scopes. Create a new key to use the ones you added."
+          : editing && removed.length > 0
+            ? " Removed scopes stop working on existing keys the next time they are used."
+            : ""
       toast({
         title: editing ? "Application updated" : "Application created",
-        description: saved.name,
+        description: `${saved.name}.${scopeNote}`,
         variant: "success",
       })
     } catch (error) {
@@ -108,7 +126,7 @@ export function ApplicationFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? "Edit application" : "New application"}</DialogTitle>
           <DialogDescription>
@@ -142,6 +160,34 @@ export function ApplicationFormDialog({
             {errors.description ? (
               <p className="text-xs text-destructive">{errors.description}</p>
             ) : null}
+          </div>
+          <div className="space-y-2">
+            <Label>Scopes</Label>
+            <ApiScopeFields
+              idPrefix="application-scope"
+              selected={scopes}
+              onChange={setScopes}
+            />
+            {scopes.includes("orders:write") ? (
+              <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                A key with <span className="font-mono">orders:write</span> can spend the
+                funded wallet balance with no confirmation and no spend limit. Keep that
+                key on a server. Sales earnings cannot be spent this way. Adding the
+                scope does not upgrade keys you already created.
+              </p>
+            ) : null}
+            {editing ? (
+              <p className="text-xs text-muted-foreground">
+                Removing a scope takes effect on existing keys at their next request.
+                Adding a scope does not. Create a new key to use a scope you add.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                These are the most any key under this application can do. Order scopes
+                are off unless you turn them on.
+              </p>
+            )}
+            {errors.scopes ? <p className="text-xs text-destructive">{errors.scopes}</p> : null}
           </div>
         </div>
 

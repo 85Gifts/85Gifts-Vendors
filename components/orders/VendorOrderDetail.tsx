@@ -24,6 +24,8 @@ import { formatDateTime } from "@/lib/formatTime"
 import { vendorOrdersApi } from "@/lib/vendorOrdersApi"
 import {
   orderShipper,
+  isApiOrder,
+  orderSourceLabel,
   type VendorOrder,
   type VendorOrderFulfillmentStatus,
 } from "@/app/types/vendorOrder"
@@ -165,6 +167,7 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
   }
 
   const platform = orderShipper(order) === "platform"
+  const apiOrder = isApiOrder(order)
   const canUpdate = !platform && order.paymentStatus === "paid"
 
   return (
@@ -178,7 +181,8 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
         <div className="min-w-0">
           <h2 className="text-base font-semibold sm:text-lg">{order.orderReference}</h2>
           <p className="truncate text-sm text-muted-foreground">
-            {order.storefrontName}
+            {orderSourceLabel(order)}
+            {order.externalReference ? ` · ${order.externalReference}` : ""}
             {order.checkoutReference ? ` · ${order.checkoutReference}` : ""}
           </p>
         </div>
@@ -188,6 +192,7 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
         <PaymentStatusBadge status={order.paymentStatus} />
         <FulfillmentStatusBadge status={order.fulfillmentStatus} />
         {platform && <Badge variant="secondary">Fulfilled by 85gifts</Badge>}
+        {apiOrder && <Badge variant="outline">API</Badge>}
       </div>
 
       {error && (
@@ -249,7 +254,7 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
               ))}
             </ul>
             <div className="flex justify-between border-t pt-3 text-sm font-medium">
-              <span>Shopper paid</span>
+              <span>{apiOrder ? "Wallet charged" : "Shopper paid"}</span>
               <span>{formatNaira(order.totalAmount)}</span>
             </div>
           </section>
@@ -279,7 +284,20 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
         </div>
 
         <aside className="space-y-4">
-          {platform && order.catalogEconomics && (
+          {apiOrder ? (
+            <section className="space-y-2 rounded-lg border p-4 text-sm">
+              <h3 className="font-medium">Wallet</h3>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Wholesale charged</span>
+                <span>{formatNaira(order.walletPayment?.amount ?? order.totalAmount)}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {order.paymentStatus === "refunded"
+                  ? "Refunded to your funded wallet balance."
+                  : "Paid from your funded balance when the order was placed. Delivery does not credit a margin. Cancel it from your integration while it is still pending to get the refund."}
+              </p>
+            </section>
+          ) : platform && order.catalogEconomics ? (
             <section className="space-y-2 rounded-lg border p-4 text-sm">
               <h3 className="font-medium">Your earnings</h3>
               <div className="flex justify-between gap-3">
@@ -302,7 +320,7 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
                     : "Pending until 85gifts marks this order delivered."}
               </p>
             </section>
-          )}
+          ) : null}
 
           <section className="space-y-3 rounded-lg border p-4">
             <h3 className="font-medium">Fulfillment</h3>
@@ -347,9 +365,13 @@ export default function VendorOrderDetail({ orderId }: { orderId: string }) {
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {platform
-                  ? "Fulfilled by 85gifts. You cannot change this status."
-                  : "Status can be updated after the shopper pays."}
+                {apiOrder
+                  ? order.paymentStatus === "refunded"
+                    ? "Cancelled. The wholesale amount was refunded to your wallet."
+                    : "Fulfilled by 85gifts. Cancel it from your integration while it is still pending, and the wholesale amount is refunded to your wallet."
+                  : platform
+                    ? "Fulfilled by 85gifts. You cannot change this status."
+                    : "Status can be updated after the shopper pays."}
               </p>
             )}
           </section>

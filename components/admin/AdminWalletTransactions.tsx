@@ -22,6 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { adminApi } from "@/lib/adminApi"
+import { walletCategoryLabel } from "@/lib/walletCategories"
 import {
   WalletTransaction,
   WalletTransactionType,
@@ -46,6 +47,8 @@ const CATEGORY_FILTERS: Array<WalletTransactionCategory | "all"> = [
   "adjustment",
   "fee",
   "reversal",
+  "catalog_order",
+  "catalog_order_refund",
 ]
 
 const STATUS_FILTERS: Array<WalletTransactionStatus | "all"> = [
@@ -168,13 +171,13 @@ export default function AdminWalletTransactions() {
             </SelectContent>
           </Select>
           <Select value={query.category} onValueChange={(v) => changeFilter("category", v)}>
-            <SelectTrigger className="w-full sm:w-40">
+            <SelectTrigger className="w-full sm:w-52">
               <SelectValue placeholder="Category" />
             </SelectTrigger>
             <SelectContent>
               {CATEGORY_FILTERS.map((c) => (
-                <SelectItem key={c} value={c} className="capitalize">
-                  {c === "all" ? "All categories" : c}
+                <SelectItem key={c} value={c}>
+                  {c === "all" ? "All categories" : walletCategoryLabel(c)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -243,7 +246,7 @@ export default function AdminWalletTransactions() {
                       <div className="text-xs text-muted-foreground">{tx.vendor.email}</div>
                     ) : null}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell capitalize">{tx.category || "—"}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{walletCategoryLabel(tx.category)}</TableCell>
                   <TableCell>
                     <Badge className={`capitalize ${TYPE_STYLE[tx.type] || "text-muted-foreground bg-muted"}`}>
                       {tx.type}

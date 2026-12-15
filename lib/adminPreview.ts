@@ -550,7 +550,7 @@ function previewOrderPrefill(order: AdminOrderListItem): LogisticsPrefill {
         : {
             state: '',
             address: '12 Vendor Street, Ikeja',
-            name: order.storefrontName,
+            name: order.storefrontName || 'Vendor',
             phone: '08011112222',
           },
     dropoff: {
