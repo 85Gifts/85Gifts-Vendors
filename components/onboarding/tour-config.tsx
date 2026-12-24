@@ -4,11 +4,14 @@ export interface TourStep {
   target: string
   title: string
   body: string
+  /** True when the target lives in the sidebar, so mobile auto-opens it. */
+  sidebar?: boolean
 }
 
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'side-dashboard',
+    sidebar: true,
     target: '[data-tour-id="side-dashboard"]',
     title: 'Your Home Base',
     body: 'Everything starts here — your sales overview, wallet and quick actions.',
@@ -33,6 +36,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-products',
+    sidebar: true,
     route: '/dashboard/products',
     target: '[data-tour-id="side-products"]',
     title: 'Your Products',
@@ -47,6 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-inventory',
+    sidebar: true,
     route: '/inventory',
     target: '[data-tour-id="side-inventory"]',
     title: 'Stay Stocked',
@@ -61,6 +66,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-events',
+    sidebar: true,
     route: '/dashboard/events',
     target: '[data-tour-id="side-events"]',
     title: 'Manage Events',
@@ -75,6 +81,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-ads',
+    sidebar: true,
     route: '/dashboard/ads',
     target: '[data-tour-id="side-ads"]',
     title: 'Promote Your Events',

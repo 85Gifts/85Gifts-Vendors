@@ -15,6 +15,7 @@ import {
   Library,
   Code2,
   ChevronRight,
+  type LucideIcon,
 } from "lucide-react"
 
 import { NavUser } from "@/components/nav-user"
@@ -47,15 +48,20 @@ const eventsItem = {
   tourId: "side-events",
 }
 
-const productChildren = [
-  { title: "Storefronts", url: "/dashboard/storefronts", icon: Store, tourId: "side-storefronts" },
-  { title: "Orders", url: "/dashboard/orders", icon: ShoppingBag, tourId: "side-orders" },
+const productChildren: {
+  title: string
+  url: string
+  icon: LucideIcon
+  tourId?: string
+}[] = [
+  { title: "Storefronts", url: "/dashboard/storefronts", icon: Store },
+  { title: "Orders", url: "/dashboard/orders", icon: ShoppingBag },
   { title: "Inventory", url: "/inventory", icon: Boxes, tourId: "side-inventory" },
-  { title: "Catalog", url: "/dashboard/catalog", icon: Library, tourId: "side-catalog" },
+  { title: "Catalog", url: "/dashboard/catalog", icon: Library },
 ]
 
 const adsItem = { title: "Ads", url: "/dashboard/ads", icon: Megaphone, tourId: "side-ads" }
-const developerItem = { title: "Developer", url: "/dashboard/developer", icon: Code2, tourId: "side-developer" }
+const developerItem = { title: "Developer", url: "/dashboard/developer", icon: Code2 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
@@ -140,9 +146,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     {productChildren.map((item) => {
                       const Icon = item.icon
                       return (
-                        <SidebarMenuSubItem key={item.title} data-tour-id={item.tourId}>
+                        <SidebarMenuSubItem key={item.title}>
                           <SidebarMenuSubButton asChild isActive={isActive(item.url)}>
-                            <Link href={item.url}>
+                            <Link
+                              href={item.url}
+                              {...(item.tourId
+                                ? { "data-tour-id": item.tourId }
+                                : {})}
+                            >
                               <Icon />
                               <span>{item.title}</span>
                             </Link>
@@ -176,7 +187,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
-              <SidebarMenuItem data-tour-id={developerItem.tourId}>
+              <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
                   tooltip={developerItem.title}
