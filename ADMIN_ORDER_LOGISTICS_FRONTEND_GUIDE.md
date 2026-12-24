@@ -51,13 +51,16 @@ Admin edits form and submits
 Both are `true` when **all** of the following hold:
 
 - `order.paymentStatus === "paid"`
+- `order.fulfillmentStatus` is **not** `"delivered"` or `"cancelled"` (terminal orders cannot be dispatched)
 - There is **no** shipment for this order with `status === "created"` **and** a non-empty `externalId` (Fez order number)
 
-If the last attempt **failed**, `canDispatch` is still `true` (new attempt with higher `attemptNumber`).
+If the last attempt **failed**, `canDispatch` is still `true` (new attempt with higher `attemptNumber`). The backend must exclude terminal (`delivered`, `cancelled`) orders from `needsLogistics` and set `canDispatch: false`; the frontend must also guard both terminal statuses defensively.
 
 ---
 
 ## 2. Authentication
+
+### Direct backend API contract
 
 All **admin order** routes require:
 
@@ -66,6 +69,12 @@ Authorization: Bearer <admin_access_token>
 ```
 
 Obtain the token via existing admin login (`POST /api/admin/login`). Roles: `superAdmin`, `admin`, `subAdmin`.
+
+### This frontend app (same-origin proxy + cookie)
+
+Browser components in this repo do **not** send a Bearer token. They call same-origin proxy routes (for example `GET /api/admin/orders` and `POST /api/admin/orders/:id/logistics/dispatch`) with `credentials: "include"`. The Next.js proxy routes read the httpOnly admin session cookie server-side and attach the upstream `Authorization: Bearer ...` header. Browser code never has access to the admin access token.
+
+Use `lib/adminApi.ts` (`adminApi.listOrders`, `adminApi.getOrder`, `adminApi.dispatchLogistics`, `adminApi.trackLogistics`, `adminApi.updateFulfillment`) and `lib/logisticsApi.ts` (`fetchLogisticsStates`, `quoteLogistics`) instead of calling the backend directly. The Bearer contract above applies to direct/server-side API clients.
 
 **Public logistics** (`/api/public/logistics/*`) requires **no** auth (safe for state dropdowns in admin UI).
 
@@ -99,136 +108,29 @@ Admin order list/detail responses are **not** double-nested; read fields from `r
 
 ## 4. TypeScript types (frontend)
 
+The canonical frontend types live in `app/types/adminOrder.ts`. Keep this section in sync with that file.
+
 ```typescript
 export type OrderPaymentStatus =
   | 'pending'
   | 'paid'
   | 'failed'
   | 'cancelled'
-  | 'refunded';
+  | 'refunded'
 
 export type OrderFulfillmentStatus =
   | 'pending'
   | 'processing'
   | 'shipped'
   | 'delivered'
-  | 'cancelled';
+  | 'cancelled'
 
 export type ShipmentRecordStatus =
   | 'draft'
   | 'submitted'
   | 'created'
   | 'failed'
-  | 'cancelled';
-
-export type LogisticsProviderId = 'fez';
-
-export interface ShipmentContactSnapshot {
-  state: string;       // Fez state name, e.g. "Lagos", "FCT"
-  address: string;
-  name: string;
-  phone: string;
-  email?: string;
-  city?: string;
-}
-
-export interface OrderItemSnapshot {
-  productId: string;
-  inventoryId?: string;
-  name: string;
-  variantSku?: string;
-  variantLabel?: string;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-  image?: string;
-}
-
-export interface Order {
-  _id: string;
-  orderReference: string;
-  storefrontId: string;
-  storefrontSlug: string;
-  storefrontName: string;
-  vendorId: string;
-  customer: {
-    name: string;
-    email: string;
-    phone?: string;
-  };
-  deliveryAddress?: {
-    line1?: string;
-    line2?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-    postalCode?: string;
-  };
-  items: OrderItemSnapshot[];
-  subtotal: number;
-  totalAmount: number;
-  paymentStatus: OrderPaymentStatus;
-  fulfillmentStatus: OrderFulfillmentStatus;
-  activeShipmentId?: string;
-  paidAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface LatestShipmentSummary {
-  _id: string;
-  status: ShipmentRecordStatus;
-  externalId?: string;   // Fez orderNo — show as "Tracking / Fez ID"
-  attemptNumber: number;
-  lastError?: string;
-  dispatchedAt?: string;
-}
-
-export interface AdminOrderListItem extends Order {
-  needsLogistics: boolean;
-  canDispatch: boolean;
-  latestShipment?: LatestShipmentSummary;
-}
-
-export interface LogisticsPrefill {
-  provider?: LogisticsProviderId;
-  pickup: ShipmentContactSnapshot;
-  dropoff: ShipmentContactSnapshot;
-  weightKg: number;
-  declaredValue: number;
-  itemDescription: string;
-  additionalDetails?: string;
-  fragile?: boolean;
-}
-
-export interface DispatchLogisticsBody {
-  provider?: 'fez';
-  pickup: ShipmentContactSnapshot;
-  dropoff: ShipmentContactSnapshot;
-  weightKg: number;
-  declaredValue: number;
-  itemDescription: string;
-  additionalDetails?: string;
-  fragile?: boolean;
-}
-
-export interface Shipment extends LogisticsPrefill {
-  _id: string;
-  orderId: string;
-  orderReference: string;
-  vendorId: string;
-  provider: LogisticsProviderId;
-  status: ShipmentRecordStatus;
-  externalId?: string;
-  uniqueId: string;
-  attemptNumber: number;
-  subsidized: boolean;
-  dispatchedBy?: string;
-  dispatchedAt?: string;
-  lastError?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+  | 'cancelled'
 
 export type CanonicalShipmentStatus =
   | 'quoted'
@@ -238,33 +140,214 @@ export type CanonicalShipmentStatus =
   | 'delivered'
   | 'cancelled'
   | 'failed'
-  | 'returned';
+  | 'returned'
+
+export type LogisticsProviderId = 'fez'
+
+export type FulfilledBy = 'vendor' | 'platform'
+
+export type OrderChannel = 'storefront' | 'api'
+
+export interface CatalogEconomics {
+  wholesaleTotal: number
+  vendorMargin: number
+}
+
+export interface OrderEarnings {
+  grossAmount?: number
+  netCredited?: number
+}
+
+export interface ShipmentContactSnapshot {
+  state: string
+  address: string
+  name: string
+  phone: string
+  email?: string
+  city?: string
+}
+
+export interface OrderItemSnapshot {
+  productId: string
+  inventoryId?: string
+  name: string
+  variantSku?: string
+  variantLabel?: string
+  quantity: number
+  unitPrice: number
+  totalPrice: number
+  image?: string
+}
+
+export interface OrderDeliveryAddress {
+  line1?: string
+  line2?: string
+  city?: string
+  state?: string
+  country?: string
+  postalCode?: string
+}
+
+export interface AdminOrder {
+  _id: string
+  orderReference: string
+  /** Absent on API orders. */
+  storefrontId?: string
+  storefrontSlug?: string
+  storefrontName?: string
+  /** Missing on older orders. Treat as storefront. */
+  channel?: OrderChannel
+  /** The integrator's reference on API orders. */
+  externalReference?: string
+  paymentMethod?: 'paystack' | 'wallet'
+  vendorId: string
+  customer: {
+    name: string
+    email: string
+    phone?: string
+  }
+  deliveryAddress?: OrderDeliveryAddress
+  items: OrderItemSnapshot[]
+  subtotal: number
+  totalAmount: number
+  paymentStatus: OrderPaymentStatus
+  fulfillmentStatus: OrderFulfillmentStatus
+  /** Missing on orders created before catalog checkout. Treat as vendor. */
+  fulfilledBy?: FulfilledBy
+  checkoutReference?: string
+  catalogEconomics?: CatalogEconomics
+  earningsCredited?: boolean
+  earnings?: OrderEarnings
+  activeShipmentId?: string
+  paidAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface LatestShipmentSummary {
+  _id: string
+  status: ShipmentRecordStatus
+  externalId?: string
+  canonicalStatus?: CanonicalShipmentStatus
+  attemptNumber: number
+  lastError?: string
+  dispatchedAt?: string
+}
+
+export interface AdminOrderListItem extends AdminOrder {
+  needsLogistics: boolean
+  canDispatch: boolean
+  latestShipment?: LatestShipmentSummary
+}
+
+export interface LogisticsPrefill {
+  provider?: LogisticsProviderId
+  pickup: ShipmentContactSnapshot
+  dropoff: ShipmentContactSnapshot
+  weightKg: number
+  declaredValue: number
+  itemDescription: string
+  additionalDetails?: string
+  fragile?: boolean
+}
+
+export interface DispatchLogisticsBody {
+  provider?: 'fez'
+  pickup: ShipmentContactSnapshot
+  dropoff: ShipmentContactSnapshot
+  weightKg: number
+  declaredValue: number
+  itemDescription: string
+  additionalDetails?: string
+  fragile?: boolean
+}
+
+export interface Shipment extends LogisticsPrefill {
+  _id: string
+  orderId: string
+  orderReference: string
+  vendorId: string
+  provider: LogisticsProviderId
+  status: ShipmentRecordStatus
+  externalId?: string
+  canonicalStatus?: CanonicalShipmentStatus
+  uniqueId: string
+  attemptNumber: number
+  subsidized: boolean
+  dispatchedBy?: string
+  dispatchedAt?: string
+  lastError?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminOrderDetail {
+  order: AdminOrder
+  logisticsPrefill: LogisticsPrefill
+  latestShipment: LatestShipmentSummary | null
+  needsLogistics: boolean
+  canDispatch: boolean
+}
 
 export interface LogisticsTrackHistoryEntry {
-  status: string;
-  at: string;
-  description?: string;
+  status: string
+  at: string
+  description?: string
+}
+
+export interface LogisticsTrackOrder {
+  orderNo?: string
+  recipientName?: string
+  recipientAddress?: string
+  recipientState?: string
+  senderName?: string
+  senderAddress?: string
+  createdAt?: string
+  timezone?: string
+  proofOfDelivery?: string | null
 }
 
 export interface LogisticsTrack {
-  shipmentId: string;
-  orderReference: string;
-  provider: LogisticsProviderId;
-  externalId: string;
-  status: CanonicalShipmentStatus;
-  providerStatus: string;
-  history: LogisticsTrackHistoryEntry[];
-  order?: {
-    orderNo?: string;
-    recipientName?: string;
-    recipientAddress?: string;
-    recipientState?: string;
-    senderName?: string;
-    senderAddress?: string;
-    createdAt?: string;
-    timezone?: string;
-    proofOfDelivery?: string | null;
-  };
+  shipmentId: string
+  orderReference: string
+  provider: LogisticsProviderId
+  externalId: string
+  status: CanonicalShipmentStatus
+  providerStatus: string
+  history: LogisticsTrackHistoryEntry[]
+  order?: LogisticsTrackOrder
+  /** Present after a platform order is synced from Fez. Vendor orders omit it. */
+  fulfillmentStatus?: OrderFulfillmentStatus
+  /** Set when the status sync or margin credit failed. Track again to retry. */
+  syncError?: string
+}
+
+export interface DispatchLogisticsResult {
+  message: string
+  order: {
+    _id: string
+    orderReference?: string
+    fulfillmentStatus?: OrderFulfillmentStatus
+    activeShipmentId?: string
+  }
+  shipment: Shipment
+}
+
+export interface LogisticsState {
+  name: string
+  country?: string
+}
+
+export interface LogisticsQuote {
+  provider: string
+  currency: string
+  amount: number
+  eta?: string
+}
+
+export interface ApiFieldError {
+  field: string
+  message: string
 }
 
 export interface Pagination {
@@ -296,10 +379,10 @@ GET /api/admin/orders
 | `search` | string | — | Matches orderReference, customer name/email, storefront name |
 | `paymentStatus` | enum | — | `pending`, `paid`, `failed`, `cancelled`, `refunded` |
 | `fulfillmentStatus` | enum | — | `pending`, `processing`, `shipped`, `delivered`, `cancelled` |
-| `needsLogistics` | `true` | — | When `true`, only **paid** orders that still need a successful Fez shipment |
+| `needsLogistics` | `true` | — | When `true`, only **paid**, non-terminal (not `delivered` or `cancelled`) orders that still need a successful Fez shipment |
 | `fulfilledBy` | enum | — | `vendor` or `platform`. Platform orders are catalog products the platform ships (see 5.5). Orders from before catalog support count as `vendor` |
 
-Every order object now has `fulfilledBy` (`"vendor"` or `"platform"`, missing on old orders = `vendor`) and `checkoutReference` (shared by the orders created from one checkout). Show a "Platform" badge for `fulfilledBy: "platform"`.
+Every order object now has `fulfilledBy` (`"vendor"` or `"platform"`, missing on old orders = `vendor`) and `checkoutReference` (shared by the orders created from one checkout). Show a "Platform" badge for `fulfilledBy: "platform"`. For `channel: "api"` orders, `storefrontName` is absent; render `API` plus `externalReference` instead of assuming a storefront name.
 
 **Recommended queue filter**
 
@@ -435,7 +518,8 @@ Content-Type: application/json
 | `pickup.address`, `dropoff.address` | 1–500 chars |
 | `pickup.name`, `dropoff.name` | 1–200 chars |
 | `pickup.phone`, `dropoff.phone` | 7–30 chars |
-| `dropoff.email` | Optional, valid email |
+| `pickup.email`, `dropoff.email` | Optional, valid email (trimmed and omitted when empty). The frontend validates both contacts |
+| `pickup.city`, `dropoff.city` | Optional strings (trimmed and forwarded when non-empty) |
 | `weightKg` | Integer 1–1000 |
 | `declaredValue` | Number ≥ 0 |
 | `itemDescription` | 1–1000 chars |
@@ -477,6 +561,7 @@ Display **`shipment.externalId`** to admins as the **Fez order / tracking refere
 | Situation | Typical HTTP | What UI should do |
 |-----------|--------------|-------------------|
 | Order not paid | 400 validation | Hide dispatch; show payment status |
+| Order cancelled or already delivered (terminal) | 400 validation / 409 conflict | Show the terminal state; hide/disable dispatch even if stale data has `canDispatch: true` |
 | Already has active Fez shipment | 409 conflict | Show `externalId`; disable dispatch |
 | Missing/invalid body | 400 `VALIDATION_ERROR` | Show field errors |
 | Fez / network failure | 4xx/5xx | Show error; allow retry if `canDispatch` still true; show `latestShipment.lastError` on refresh |
@@ -502,6 +587,8 @@ Authorization: Bearer <adminAccessToken>
   "externalId": "1T7002122309",
   "status": "in_transit",
   "providerStatus": "Dispatched",
+  "fulfillmentStatus": "processing",
+  "syncError": "Could not update order status to shipped; retry tracking",
   "history": [
     {
       "status": "Dispatched",
@@ -531,7 +618,9 @@ Authorization: Bearer <adminAccessToken>
 | Field | Use in UI |
 |-------|-----------|
 | `providerStatus` | Fez label, e.g. `Picked-Up`, `Dispatched`, `Delivered` |
-| `status` | Canonical badge: `pickup_pending`, `in_transit`, `delivered`, `returned`, `cancelled`, `failed`, `created` |
+| `status` | Canonical badge: `quoted`, `created`, `pickup_pending`, `in_transit`, `delivered`, `returned`, `cancelled`, `failed` |
+| `fulfillmentStatus` | Current order fulfillment status after a platform-order sync. Present for platform-fulfilled orders; vendor orders omit it |
+| `syncError` | Present when the order status update or margin credit failed. Call track again to retry |
 | `history` | Timeline, newest first (Fez order). `at` is ISO-8601 |
 | `order.proofOfDelivery` | Show the link when Fez returns a URL; `null` means none yet |
 
@@ -543,7 +632,7 @@ Authorization: Bearer <adminAccessToken>
 | Order not found | 404 | Back to the queue |
 | Fez / network failure | 4xx/5xx | Show `message`; keep the last timeline if you cached it |
 
-Show **Track** only when `latestShipment.status === "created"` and `latestShipment.externalId` is set.
+Show **Track** only when `latestShipment.status === "created"` and `latestShipment.externalId` is set. The admin dispatch page (`AdminOrderDispatch.tsx`) automatically loads tracking when the order already has a created shipment with an `externalId`; the **Track** action refreshes it.
 
 ### 5.5 Platform-fulfilled orders (catalog products)
 
@@ -657,13 +746,14 @@ POST /api/public/logistics/quote
 
 ### Orders queue page
 
-- [ ] Table with columns: `orderReference`, `storefrontName`, `customer.name`, `paymentStatus`, `fulfillmentStatus`, logistics badge, `paidAt`, actions.
+- [ ] Table with columns: `orderReference`, `storefrontName` (render `API` and `externalReference` when `channel === "api"`), `customer.name`, `paymentStatus`, `fulfillmentStatus`, logistics badge, `paidAt`, actions.
 - [ ] Default filter: `needsLogistics=true` (toggle to show all orders).
 - [ ] Logistics badge from `latestShipment`:
   - None → **“Not dispatched”**
   - `failed` → **“Dispatch failed”** (tooltip `lastError`)
   - `created` + `externalId` → **“Fez: {externalId}”**
 - [ ] **Dispatch** button only when `canDispatch === true`.
+- [ ] Hide/disable dispatch and show a terminal message when `fulfillmentStatus` is `cancelled` or `delivered` (defensive check in addition to `canDispatch`).
 
 ### Dispatch modal / page
 
@@ -680,18 +770,20 @@ POST /api/public/logistics/quote
 ### After dispatch
 
 - [ ] `fulfillmentStatus` may become `processing` — reflect in order detail.
-- [ ] **Track** button when `latestShipment.status === "created"` and `externalId` is set → `GET .../logistics/track`.
+- [ ] **Track** button when `latestShipment.status === "created"` and `externalId` is set → `GET .../logistics/track`. Load it automatically when the order already has a created shipment with an `externalId`.
 - [ ] Render `providerStatus` as the live badge and `history` as a timeline (newest first). Show `order.proofOfDelivery` when it is a URL.
-- [ ] Tracking does **not** update `fulfillmentStatus`. Webhooks are still not wired; refresh track to get the latest Fez status.
+- [ ] For **vendor-fulfilled** orders, tracking does **not** update `fulfillmentStatus`. For **platform-fulfilled** orders, tracking can move `fulfillmentStatus` to `shipped`/`delivered` and credit the vendor margin; apply the returned `fulfillmentStatus` to the order detail.
+- [ ] Show `syncError` when present and prompt the admin to refresh track to retry. Webhooks are still not wired; refresh track to get the latest Fez status.
+- [ ] Keep the order detail page's defensive guard: `cancelled` and `delivered` orders cannot be dispatched, even if stale data still reports `canDispatch: true`.
 
 ---
 
-## 8. What the storefront does **not** do yet
+## 8. What the storefront and vendor dashboard do **not** do yet
 
 - Checkout does **not** call logistics dispatch.
 - Customer **does not** pay shipping.
-- Vendor dashboard **does not** dispatch Fez (admin-only for now).
-- `GET /api/vendors/orders` is unchanged (no shipment summary on vendor list yet — admin uses `/api/admin/orders`).
+- Vendors **cannot dispatch or track Fez shipments**; logistics dispatch and tracking are admin-only.
+- Vendor orders are **not** unchanged: see `VENDOR_ORDERS_FRONTEND_GUIDE.md`. Vendors can view their orders, including platform-fulfilled and API orders, and update fulfillment status on their own paid vendor-fulfilled orders through `PATCH /api/vendors/orders/:id/fulfillment`. Platform orders are read-only to vendors, and the vendor order list still has no Fez shipment summary (admin uses `/api/admin/orders`).
 
 Storefront checkout may still send optional `deliveryAddress`; richer collection (required phone/state) can be added later to improve prefill.
 
@@ -737,27 +829,32 @@ Orders are still accepted if these are unset, and the dispatch form just comes b
 
 ---
 
-## 11. Example: dispatch flow (fetch)
+## 11. Example: dispatch flow (same-origin proxy fetch)
 
 ```typescript
-const token = adminAccessToken;
+// Browser requests go to this app's same-origin proxy routes. The Next.js
+// proxy reads the admin session cookie and attaches the backend Bearer token
+// server-side, so the browser never handles adminAccessToken.
+// For direct backend calls (outside this app), send the Bearer token from §2.
 
 // 1) Queue
 const listRes = await fetch(
-  `${API_BASE}/api/admin/orders?needsLogistics=true&paymentStatus=paid&page=1&limit=20`,
-  { headers: { Authorization: `Bearer ${token}` } }
+  '/api/admin/orders?needsLogistics=true&paymentStatus=paid&page=1&limit=20',
+  { credentials: 'include' }
 );
 const { data: listData } = await listRes.json();
 
 // 2) Detail + prefill
 const orderId = listData.orders[0]._id;
-const detailRes = await fetch(`${API_BASE}/api/admin/orders/${orderId}`, {
-  headers: { Authorization: `Bearer ${token}` },
+const detailRes = await fetch(`/api/admin/orders/${orderId}`, {
+  credentials: 'include',
 });
 const { data: detail } = await detailRes.json();
 
-// 3) States for dropdowns
-const statesRes = await fetch(`${API_BASE}/api/public/logistics/states`);
+// 3) States for dropdowns (public, no auth)
+const statesRes = await fetch(
+  '/api/public/logistics/states?provider=fez'
+);
 const { data: statesData } = await statesRes.json();
 
 // 4) Admin edits detail.logisticsPrefill → payload
@@ -775,13 +872,11 @@ const payload: DispatchLogisticsBody = {
 
 // 5) Dispatch
 const dispatchRes = await fetch(
-  `${API_BASE}/api/admin/orders/${orderId}/logistics/dispatch`,
+  `/api/admin/orders/${orderId}/logistics/dispatch`,
   {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
   }
 );
@@ -791,13 +886,20 @@ if (success) {
 }
 ```
 
+In this repo, prefer the wrappers in `lib/adminApi.ts` (`listOrders`, `getOrder`, `dispatchLogistics`, `trackLogistics`, `updateFulfillment`) and `lib/logisticsApi.ts` (`getStates`, `getQuote`).
+
 ---
 
 ## 12. Related docs
 
-- Public storefront checkout: `PUBLIC_STOREFRONT_API.md`
-- Vendor product/inventory (unchanged for logistics): inventory frontend notes in repo / prior guides
+- Admin order types source of truth: `app/types/adminOrder.ts`
+- Admin logistics validation and payload helpers: `lib/orderLogistics.ts`
+- Admin API/proxy client: `lib/adminApi.ts` and `app/api/admin/orders/*`
+- Public logistics helpers: `lib/logisticsApi.ts` and `app/api/public/logistics/*`
+- Vendor order dashboard (read-only platform orders, vendor fulfillment updates): `VENDOR_ORDERS_FRONTEND_GUIDE.md`
+- Catalog products, API orders, and checkout payloads: `API_ACCESS_AND_CATALOG_FRONTEND_GUIDE.md`
+- Public storefront checkout flow and proxy routes: `docs/PUBLIC_STOREFRONTS.md`
 
 ---
 
-*Last updated to match admin order logistics implementation: standalone `Shipment` model, Fez subsidized dispatch, manual admin trigger, live Fez track.*
+*Last updated to match admin order logistics implementation: standalone `Shipment` model, Fez subsidized dispatch, manual admin trigger, live Fez track, platform-fulfilled orders, and same-origin admin proxy auth.*
