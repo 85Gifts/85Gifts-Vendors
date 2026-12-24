@@ -17,15 +17,18 @@ export function CheckoutParcels({ reference }: { reference?: string }) {
   useEffect(() => {
     if (!reference) return
     const stored = readCheckoutSummary(reference)
-    if (stored) {
-      setOrders(stored.orders)
-      setCheckoutReference(stored.checkoutReference)
-    }
-    if (!reference || !reference.startsWith('ORD-')) return
+    setOrders(stored?.orders ?? [])
+    setCheckoutReference(stored?.checkoutReference)
+
+    const orderReference =
+      reference.startsWith('ORD-')
+        ? reference
+        : stored?.orderReference || stored?.orders[0]?.orderReference
+    if (!orderReference) return
 
     let cancelled = false
     publicStorefrontApi
-      .getOrder(reference)
+      .getOrder(orderReference)
       .then((order) => {
         if (cancelled || order.orders.length === 0) return
         setOrders((current) => {
@@ -42,7 +45,7 @@ export function CheckoutParcels({ reference }: { reference?: string }) {
         )
       })
       .catch(() => {
-        // The Paystack return reference is not an order reference. The saved checkout still shows the parcels.
+        // The saved checkout still shows the parcels if the order lookup is unavailable.
       })
 
     return () => {

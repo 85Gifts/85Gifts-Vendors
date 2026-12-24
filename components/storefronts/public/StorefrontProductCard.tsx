@@ -3,13 +3,11 @@
 import { GiftIcon, PlusIcon, ShoppingBagIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { cssBackgroundImage } from '@/lib/backgroundImage'
-import { formatNaira } from '@/lib/currency'
 import {
-  isCatalogProduct,
   isProductSoldOut,
   productHasVariants,
+  productPriceLabel,
   productTotalStock,
-  productUnitPrice,
 } from '@/lib/storefrontCart'
 import type { PublicStorefrontProduct } from '@/app/types/publicStorefront'
 
@@ -54,19 +52,9 @@ export function StorefrontProductCard({
   onAdd: (product: PublicStorefrontProduct) => void
 }) {
   const hasVariants = productHasVariants(product)
-  const catalog = isCatalogProduct(product)
   const soldOut = isProductSoldOut(product)
   const stock = productTotalStock(product)
-  const price = productUnitPrice(product)
-  const priceLabel = catalog
-    ? hasVariants
-      ? `From ${formatNaira(price)}`
-      : formatNaira(price)
-    : price === 0
-      ? 'Free'
-      : hasVariants
-        ? `From ${formatNaira(price)}`
-        : formatNaira(price)
+  const priceLabel = productPriceLabel(product)
   const actionLabel = soldOut
     ? 'Sold out'
     : hasVariants

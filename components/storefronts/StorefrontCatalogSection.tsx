@@ -162,8 +162,8 @@ export function StorefrontCatalogSection({
         <div>
           <h2 className="text-lg font-semibold">Catalog products</h2>
           <p className="text-sm text-muted-foreground">
-            Shared catalog items with your selling price. Shoppers can see them,
-            but checkout does not accept them yet.
+            Shared catalog items with your selling price. Shoppers can see them
+            and buy them at checkout.
           </p>
         </div>
         <Button onClick={() => setPickerOpen(true)}>

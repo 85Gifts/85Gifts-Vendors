@@ -434,7 +434,10 @@ export default function AdminOrderDispatch() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!detail?.canDispatch || !orderId || submitting) return
+    const terminal =
+      detail?.order.fulfillmentStatus === "cancelled" ||
+      detail?.order.fulfillmentStatus === "delivered"
+    if (!detail?.canDispatch || terminal || !orderId || submitting) return
 
     const validation = validateDispatchForm(form)
     if (validation.length) {
@@ -538,7 +541,9 @@ export default function AdminOrderDispatch() {
   }
 
   const cancelledOrder = detail.order.fulfillmentStatus === "cancelled"
-  const editable = detail.canDispatch && !submitting && !cancelledOrder
+  const deliveredOrder = detail.order.fulfillmentStatus === "delivered"
+  const terminalOrder = cancelledOrder || deliveredOrder
+  const editable = detail.canDispatch && !submitting && !terminalOrder
   const shipment = detail.latestShipment
   const fezId =
     shipment?.status === "created" && shipment.externalId
@@ -575,9 +580,15 @@ export default function AdminOrderDispatch() {
         Delivery is free to the customer. The platform pays Fez.
       </div>
 
-      {detail.order.fulfillmentStatus === "cancelled" && (
+      {cancelledOrder && (
         <div className="rounded-lg border px-4 py-3 text-sm">
           This order is cancelled, so it cannot be dispatched.
+        </div>
+      )}
+
+      {deliveredOrder && (
+        <div className="rounded-lg border px-4 py-3 text-sm">
+          This order is delivered, so it cannot be dispatched.
         </div>
       )}
 
@@ -858,7 +869,7 @@ export default function AdminOrderDispatch() {
             )}
           </section>
 
-          {detail.canDispatch && !cancelledOrder ? (
+          {detail.canDispatch && !terminalOrder ? (
             <Button
               type="submit"
               className="w-full"

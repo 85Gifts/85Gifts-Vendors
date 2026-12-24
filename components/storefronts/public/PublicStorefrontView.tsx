@@ -37,6 +37,7 @@ import {
   isProductSoldOut,
   mergeCartItem,
   productHasVariants,
+  productPriceLabel,
   variantLabel,
   type StorefrontCartItem,
 } from '@/lib/storefrontCart'
@@ -135,7 +136,7 @@ function HeroMosaic({
               {product.name}
             </p>
             <p className="text-[11px] text-white/60">
-              {product.price === 0 ? 'Free' : formatNaira(product.price ?? 0)}
+              {productPriceLabel(product)}
             </p>
           </div>
         </div>

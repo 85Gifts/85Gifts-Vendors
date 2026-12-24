@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import {
   History,
   Clock,
@@ -87,13 +87,7 @@ export default function TransactionsTab() {
     []
   )
 
-  // Fetch transactions from backend
-  useEffect(() => {
-    fetchTransactions(currentPage, category === "all" ? undefined : category)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, category])
-
-  const fetchTransactions = async (page: number = 1, categoryFilter?: string) => {
+  const fetchTransactions = useCallback(async (page: number = 1, categoryFilter?: string) => {
     try {
       setTransactionsLoading(true)
       setTransactionsError("")
@@ -165,7 +159,12 @@ export default function TransactionsTab() {
     } finally {
       setTransactionsLoading(false)
     }
-  }
+  }, [limit])
+
+  // Fetch transactions from backend
+  useEffect(() => {
+    fetchTransactions(currentPage, category === "all" ? undefined : category)
+  }, [currentPage, category, fetchTransactions])
 
   return (
     <div className="space-y-6">
@@ -210,7 +209,7 @@ export default function TransactionsTab() {
               <p className="text-red-600 dark:text-red-400 font-semibold">Error loading transactions</p>
               <p className="text-sm text-muted-foreground mt-1">{transactionsError}</p>
               <button
-                onClick={() => fetchTransactions(currentPage)}
+                onClick={() => fetchTransactions(currentPage, category === "all" ? undefined : category)}
                 className="mt-4 text-sm text-primary hover:underline"
               >
                 Try again

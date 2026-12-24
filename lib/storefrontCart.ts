@@ -1,3 +1,4 @@
+import { formatNaira } from '@/lib/currency'
 import type {
   PublicStorefrontProduct,
   PublicStorefrontVariant,
@@ -55,6 +56,17 @@ export function productUnitPrice(
 
 export function isCatalogProduct(product: PublicStorefrontProduct): boolean {
   return product.source === 'catalog'
+}
+
+export function productPriceLabel(product: PublicStorefrontProduct): string {
+  const hasVariants = productHasVariants(product)
+  const catalog = isCatalogProduct(product)
+  const price = productUnitPrice(product)
+  if (catalog) {
+    return hasVariants ? `From ${formatNaira(price)}` : formatNaira(price)
+  }
+  if (price === 0) return 'Free'
+  return hasVariants ? `From ${formatNaira(price)}` : formatNaira(price)
 }
 
 export function productTotalStock(

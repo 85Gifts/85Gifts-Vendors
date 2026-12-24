@@ -11,6 +11,24 @@ export interface SavedCheckout {
   orders: StorefrontOrderResult['orders']
 }
 
+function writeSummary(storage: Storage | undefined, raw: string) {
+  if (!storage) return
+  try {
+    storage.setItem(STORAGE_KEY, raw)
+  } catch {
+    // Continue with the other storage or the URL reference.
+  }
+}
+
+function readRaw(storage: Storage | undefined): string | null {
+  if (!storage) return null
+  try {
+    return storage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
 export function saveCheckoutSummary(
   order: StorefrontOrderResult,
   storefrontSlug?: string
@@ -23,29 +41,40 @@ export function saveCheckoutSummary(
     totalAmount: order.totalAmount,
     orders: order.orders,
   }
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(summary))
-  } catch {
-    // The confirmation screen can still use the order reference in the URL.
-  }
+  const raw = JSON.stringify(summary)
+  if (typeof window === 'undefined') return
+  writeSummary(window.sessionStorage, raw)
+  writeSummary(window.localStorage, raw)
 }
 
-export function readCheckoutSummary(reference?: string): SavedCheckout | null {
+function parseSummary(raw: string | null): SavedCheckout | null {
+  if (!raw) return null
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
     const saved = JSON.parse(raw) as SavedCheckout
     if (!saved || !Array.isArray(saved.orders) || saved.orders.length === 0) {
       return null
     }
-    if (!reference) return saved
-    const matches =
-      saved.orderReference === reference ||
-      saved.paymentReference === reference ||
-      saved.checkoutReference === reference ||
-      saved.orders.some((order) => order.orderReference === reference)
-    return matches ? saved : null
+    return saved
   } catch {
     return null
   }
+}
+
+function matchesReference(saved: SavedCheckout, reference: string): boolean {
+  return (
+    saved.orderReference === reference ||
+    saved.paymentReference === reference ||
+    saved.checkoutReference === reference ||
+    saved.orders.some((order) => order.orderReference === reference)
+  )
+}
+
+export function readCheckoutSummary(reference?: string): SavedCheckout | null {
+  if (typeof window === 'undefined') return null
+  for (const storage of [window.sessionStorage, window.localStorage]) {
+    const saved = parseSummary(readRaw(storage))
+    if (!saved) continue
+    if (!reference || matchesReference(saved, reference)) return saved
+  }
+  return null
 }

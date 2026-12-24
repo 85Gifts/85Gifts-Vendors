@@ -101,12 +101,12 @@ export default function VendorCatalog() {
   })()
 
   const load = useCallback(async () => {
+    const id = ++requestId.current
     if (priceProblem) {
       setLoading(false)
       setError("")
       return
     }
-    const id = ++requestId.current
     setLoading(true)
     setError("")
     try {
