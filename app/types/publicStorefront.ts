@@ -11,13 +11,20 @@ export interface PublicStorefrontVendor {
   name?: string
 }
 
+export type PublicProductSource = 'own' | 'catalog'
+export type PublicProductAvailability = 'available' | 'unavailable'
+
 export interface PublicStorefrontVariant {
   size?: string
   color?: string
+  /** Stable id for catalog variants. */
+  key?: string
   price: number
-  stock: number
+  /** Present on the vendor's own variants. Catalog variants use `availability`. */
+  stock?: number
   sku?: string
   images?: string[]
+  availability?: PublicProductAvailability
 }
 
 export interface PublicStorefrontProduct {
@@ -25,8 +32,11 @@ export interface PublicStorefrontProduct {
   name: string
   description?: string
   category?: string
+  source?: PublicProductSource
   price?: number
+  /** Present on the vendor's own products. Catalog products use `availability`. */
   stock?: number
+  availability?: PublicProductAvailability
   images?: string[]
   variants?: PublicStorefrontVariant[]
   [key: string]: unknown
@@ -85,7 +95,11 @@ export interface StorefrontOrderAddress {
 export interface StorefrontOrderItem {
   productId: string
   quantity: number
+  /** `own` is the vendor's product. `catalog` is shipped by the platform. */
+  source?: PublicProductSource
   variantSku?: string
+  /** Catalog variants: the variant `key` from the storefront. */
+  variantKey?: string
 }
 
 export interface StorefrontOrderInput {
@@ -95,9 +109,21 @@ export interface StorefrontOrderInput {
   callbackUrl?: string
 }
 
+export type StorefrontFulfilledBy = 'vendor' | 'platform'
+
+export interface StorefrontCheckoutOrder {
+  orderReference: string
+  fulfilledBy: StorefrontFulfilledBy
+  totalAmount: number
+  paymentStatus?: string
+  fulfillmentStatus?: string
+  itemCount?: number
+}
+
 export interface StorefrontOrderResult {
   message?: string
   orderReference: string
+  checkoutReference?: string
   storefrontName: string
   totalAmount: number
   paymentUrl?: string
@@ -106,4 +132,5 @@ export interface StorefrontOrderResult {
   paymentStatus?: string
   fulfillmentStatus?: string
   paidAt?: string
+  orders: StorefrontCheckoutOrder[]
 }

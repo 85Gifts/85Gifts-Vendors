@@ -4,11 +4,14 @@ export interface TourStep {
   target: string
   title: string
   body: string
+  /** True when the target lives in the sidebar, so mobile auto-opens it. */
+  sidebar?: boolean
 }
 
 export const TOUR_STEPS: TourStep[] = [
   {
     id: 'side-dashboard',
+    sidebar: true,
     target: '[data-tour-id="side-dashboard"]',
     title: 'Your Home Base',
     body: 'Everything starts here — your sales overview, wallet and quick actions.',
@@ -32,21 +35,8 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Watch how your earnings grow over time.',
   },
   {
-    id: 'side-events',
-    route: '/dashboard/events',
-    target: '[data-tour-id="side-events"]',
-    title: 'Manage Events',
-    body: 'This is where you create gift events your customers can book.',
-  },
-  {
-    id: 'events-schedule',
-    route: '/dashboard/events',
-    target: '[data-tour-id="events-schedule"]',
-    title: 'Schedule an Event',
-    body: 'Tap here to set up your next event in minutes.',
-  },
-  {
     id: 'side-products',
+    sidebar: true,
     route: '/dashboard/products',
     target: '[data-tour-id="side-products"]',
     title: 'Your Products',
@@ -61,6 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'side-inventory',
+    sidebar: true,
     route: '/inventory',
     target: '[data-tour-id="side-inventory"]',
     title: 'Stay Stocked',
@@ -74,7 +65,23 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Switch between your dashboard and item list to add or remove stock.',
   },
   {
+    id: 'side-events',
+    sidebar: true,
+    route: '/dashboard/events',
+    target: '[data-tour-id="side-events"]',
+    title: 'Manage Events',
+    body: 'This is where you create gift events your customers can book.',
+  },
+  {
+    id: 'events-schedule',
+    route: '/dashboard/events',
+    target: '[data-tour-id="events-schedule"]',
+    title: 'Schedule an Event',
+    body: 'Tap here to set up your next event in minutes.',
+  },
+  {
     id: 'side-ads',
+    sidebar: true,
     route: '/dashboard/ads',
     target: '[data-tour-id="side-ads"]',
     title: 'Promote Your Events',

@@ -19,7 +19,12 @@ import {
 } from '@/components/ui/dialog'
 import { cssBackgroundImage } from '@/lib/backgroundImage'
 import { formatNaira } from '@/lib/currency'
-import { variantLabel } from '@/lib/storefrontCart'
+import {
+  isCatalogProduct,
+  isVariantAvailable,
+  variantIdentifier,
+  variantLabel,
+} from '@/lib/storefrontCart'
 import type {
   PublicStorefrontProduct,
   PublicStorefrontVariant,
@@ -41,25 +46,39 @@ export function StorefrontProductOptionsDialog({
   ) => void
 }) {
   const variants = useMemo(() => product?.variants ?? [], [product])
-  const [selectedSku, setSelectedSku] = useState<string>('')
+  const [selectedId, setSelectedId] = useState<string>('')
   const [quantity, setQuantity] = useState(1)
 
   useEffect(() => {
     if (!open || !product) return
-    const firstAvailable = variants.find(
-      (variant) => Boolean(variant.sku) && variant.stock > 0
+    const firstAvailable = variants.find((variant) =>
+      isVariantAvailable(product, variant)
     )
-    setSelectedSku(firstAvailable?.sku ?? variants[0]?.sku ?? '')
+    const fallback = firstAvailable ?? variants[0]
+    setSelectedId(variantIdentifier(product, fallback) ?? '')
     setQuantity(1)
   }, [open, product, variants])
 
-  const selectedVariant = variants.find(
-    (variant) => variant.sku === selectedSku
-  )
+  const catalog = product ? isCatalogProduct(product) : false
+  const selectedVariant = product
+    ? variants.find(
+        (variant) => variantIdentifier(product, variant) === selectedId
+      )
+    : undefined
   const image = selectedVariant?.images?.[0] ?? product?.images?.[0]
-  const maxQuantity = Math.max(1, Math.min(50, selectedVariant?.stock ?? 1))
+  const maxQuantity = Math.max(
+    1,
+    Math.min(
+      50,
+      typeof selectedVariant?.stock === 'number'
+        ? selectedVariant.stock
+        : catalog
+          ? 50
+          : 1
+    )
+  )
   const canAdd = Boolean(
-    selectedVariant && selectedVariant.sku && selectedVariant.stock > 0
+    product && isVariantAvailable(product, selectedVariant)
   )
   const price = selectedVariant?.price ?? product?.price ?? 0
 
@@ -108,17 +127,24 @@ export function StorefrontProductOptionsDialog({
         <div>
           <p className="mb-2 text-sm font-medium">Available options</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {variants.map((variant) => {
-              const available = Boolean(variant.sku) && variant.stock > 0
-              const label = variantLabel(variant) || variant.sku || 'Option'
-              const active = variant.sku === selectedSku
+            {variants.map((variant, index) => {
+              const id = variantIdentifier(product, variant) ?? ''
+              const available = isVariantAvailable(product, variant)
+              const label =
+                variantLabel(variant) || variant.sku || variant.key || 'Option'
+              const active = Boolean(id) && id === selectedId
+              const availabilityText = !available
+                ? 'Unavailable'
+                : typeof variant.stock === 'number'
+                  ? `${variant.stock} in stock`
+                  : 'Available'
               return (
                 <button
-                  key={variant.sku || label}
+                  key={id || `${label}-${index}`}
                   type="button"
                   disabled={!available}
                   onClick={() => {
-                    setSelectedSku(variant.sku ?? '')
+                    setSelectedId(id)
                     setQuantity(1)
                   }}
                   className={`rounded-lg border p-3 text-left transition-colors ${
@@ -129,15 +155,16 @@ export function StorefrontProductOptionsDialog({
                 >
                   <span className="block text-sm font-medium">{label}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
-                    {formatNaira(variant.price)} ·{' '}
-                    {available ? `${variant.stock} in stock` : 'Unavailable'}
+                    {formatNaira(variant.price)} · {availabilityText}
                   </span>
                 </button>
               )
             })}
           </div>
           {variants.length > 0 &&
-          !variants.some((variant) => Boolean(variant.sku)) ? (
+          !variants.some((variant) =>
+            Boolean(variantIdentifier(product, variant))
+          ) ? (
             <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
               These options are not available for online checkout yet.
             </p>

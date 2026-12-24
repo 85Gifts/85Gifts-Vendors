@@ -8,10 +8,13 @@ import {
   LayoutDashboard,
   CalendarCheck,
   ClipboardCheck,
+  Truck,
   Wallet,
   Landmark,
   Tags,
   FolderTree,
+  PackageSearch,
+  KeyRound,
   LogOut,
   ShieldCheck,
 } from "lucide-react"
@@ -54,20 +57,26 @@ const navItems = [
     url: "/admin/operation-requests",
     icon: ClipboardCheck,
   },
+  { title: "Orders", url: "/admin/orders", icon: Truck },
   { title: "Wallet Transactions", url: "/admin/transactions", icon: Wallet },
   { title: "Settlements", url: "/admin/settlements", icon: Landmark },
   { title: "Fee Settings", url: "/admin/fees", icon: Tags },
   { title: "Categories", url: "/admin/categories", icon: FolderTree },
+  { title: "Catalog", url: "/admin/catalog", icon: PackageSearch },
+  { title: "API Applications", url: "/admin/api-applications", icon: KeyRound },
 ]
 
 const NAV_TITLES: Record<string, string> = {
   "/admin": "Dashboard",
   "/admin/events": "Events",
   "/admin/operation-requests": "Operation Requests",
+  "/admin/orders": "Orders",
   "/admin/transactions": "Wallet Transactions",
   "/admin/settlements": "Settlements",
   "/admin/fees": "Fee Settings",
   "/admin/categories": "Categories",
+  "/admin/catalog": "Catalog",
+  "/admin/api-applications": "API Applications",
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

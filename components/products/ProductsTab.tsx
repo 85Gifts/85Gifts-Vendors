@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Package,
+  Plus,
   Edit,
   Trash2,
   Search,
@@ -331,7 +332,7 @@ export default function ProductsTab() {
   }
 
   return (
-    <BulkProductUpload onImported={fetchProducts} onAddProduct={onAddProductClick}>
+    <BulkProductUpload onImported={fetchProducts}>
     <div className="space-y-6">
       {/* Stats Grid - Desktop / Carousel - Mobile */}
       <div className="relative">
@@ -341,7 +342,7 @@ export default function ProductsTab() {
             const Icon = card.icon
             return (
               <div key={card.id} className="bg-card border border-border rounded-xl p-6 text-foreground">
-                <div className="flex items-center justify-between">
+                <div className={`flex items-center justify-between ${card.id === "total-products" ? "mb-4" : ""}`}>
                   <div>
                     <p className="text-muted-foreground text-sm">
                       {card.label}
@@ -356,6 +357,18 @@ export default function ProductsTab() {
                   </div>
                   <Icon className="w-8 h-8 text-primary" />
                 </div>
+                {card.id === "total-products" && (
+                  <Button
+                    type="button"
+                    onClick={onAddProductClick}
+                    data-tour-id="products-add"
+                    size="sm"
+                    className="flex items-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add New Product
+                  </Button>
+                )}
               </div>
             )
           })}
@@ -393,6 +406,22 @@ export default function ProductsTab() {
                         </p>
                       </div>
                       <Icon className="w-8 h-8 text-primary" />
+                    </div>
+                    <div className="flex gap-2 h-[32px]">
+                      {card.id === "total-products" ? (
+                        <Button
+                          type="button"
+                          onClick={onAddProductClick}
+                          data-tour-id="products-add"
+                          size="sm"
+                          className="flex items-center gap-2"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add New Product
+                        </Button>
+                      ) : (
+                        <div></div>
+                      )}
                     </div>
                   </div>
                 </div>

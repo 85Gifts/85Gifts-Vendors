@@ -3,12 +3,11 @@
 import { GiftIcon, PlusIcon, ShoppingBagIcon } from '@animateicons/react/lucide'
 import { Button } from '@/components/ui/button'
 import { cssBackgroundImage } from '@/lib/backgroundImage'
-import { formatNaira } from '@/lib/currency'
 import {
   isProductSoldOut,
   productHasVariants,
+  productPriceLabel,
   productTotalStock,
-  productUnitPrice,
 } from '@/lib/storefrontCart'
 import type { PublicStorefrontProduct } from '@/app/types/publicStorefront'
 
@@ -55,18 +54,13 @@ export function StorefrontProductCard({
   const hasVariants = productHasVariants(product)
   const soldOut = isProductSoldOut(product)
   const stock = productTotalStock(product)
-  const price = productUnitPrice(product)
-  const priceLabel =
-    price === 0
-      ? 'Free'
-      : hasVariants
-        ? `From ${formatNaira(price)}`
-        : formatNaira(price)
+  const priceLabel = productPriceLabel(product)
   const actionLabel = soldOut
     ? 'Sold out'
     : hasVariants
       ? 'Options'
       : 'Add'
+  const cannotBuy = soldOut
 
   const details = (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -110,11 +104,11 @@ export function StorefrontProductCard({
             <Button
               size="sm"
               onClick={() => onAdd(product)}
-              disabled={soldOut}
+              disabled={cannotBuy}
               className="h-8 shrink-0 px-2.5 text-xs"
               aria-label={`${actionLabel}: ${product.name}`}
             >
-              {soldOut ? (
+              {cannotBuy ? (
                 <ShoppingBagIcon size={14} />
               ) : (
                 <PlusIcon size={14} />
@@ -127,11 +121,11 @@ export function StorefrontProductCard({
           <Button
             size="sm"
             onClick={() => onAdd(product)}
-            disabled={soldOut}
+            disabled={cannotBuy}
             className="mt-2.5 h-8 w-full text-xs"
             aria-label={`${actionLabel}: ${product.name}`}
           >
-            {soldOut ? (
+            {cannotBuy ? (
               <ShoppingBagIcon size={14} />
             ) : (
               <PlusIcon size={14} />

@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server'
 import { adminFetchHttp } from '@/lib/admin-server'
 
-type AdminFetchOptions = Parameters<typeof adminFetchHttp>[0]
+type AdminFetchArgs = Parameters<typeof adminFetchHttp>[0]
 
 /**
- * Forwards an admin API response with its upstream status and body intact.
+ * Runs an admin API call and forwards the upstream status and body unchanged,
+ * so the client sees the original 4xx codes and error shapes.
  */
-export async function adminProxy(
-  options: AdminFetchOptions
-): Promise<NextResponse> {
+export async function adminProxy(options: AdminFetchArgs): Promise<NextResponse> {
   try {
     const { status, data } = await adminFetchHttp(options)
 

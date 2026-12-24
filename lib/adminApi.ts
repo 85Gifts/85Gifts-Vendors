@@ -15,6 +15,15 @@ import type {
   CreateCategoryBody,
   UpdateCategoryBody,
 } from '@/app/types/category'
+import type {
+  AdminOrder,
+  AdminOrderDetail,
+  AdminOrderListItem,
+  ApiFieldError,
+  DispatchLogisticsBody,
+  DispatchLogisticsResult,
+  LogisticsTrack,
+} from '@/app/types/adminOrder'
 import {
   ADMIN_PREVIEW,
   previewStats,
@@ -27,6 +36,11 @@ import {
   previewOperationRequests,
   previewAdminUser,
   previewCategories,
+  previewAdminOrders,
+  previewOrderDetail,
+  previewDispatchOrder,
+  previewTrackOrder,
+  previewUpdateFulfillment,
   previewList,
 } from '@/lib/adminPreview'
 
@@ -48,12 +62,34 @@ async function request<T = any>(url: string, options?: RequestInit): Promise<T> 
       (typeof data?.error === 'string' ? data.error : null) ||
       data?.message ||
       'Request failed'
-    const error: Error & { status?: number; code?: string } = new Error(message)
+    const error: Error & {
+      status?: number
+      code?: string
+      errors?: ApiFieldError[]
+    } = new Error(message)
     error.status = response.status
     error.code = data?.code
+    const fieldErrors = readFieldErrors(data?.errors)
+    if (fieldErrors.length) error.errors = fieldErrors
     throw error
   }
   return data
+}
+
+function readFieldErrors(value: unknown): ApiFieldError[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const field = 'field' in item && typeof item.field === 'string' ? item.field : ''
+    const message =
+      'message' in item && typeof item.message === 'string' ? item.message : ''
+    return field && message ? [{ field, message }] : []
+  })
+}
+
+export function adminFieldErrors(error: unknown): ApiFieldError[] {
+  if (!error || typeof error !== 'object' || !('errors' in error)) return []
+  return readFieldErrors((error as { errors?: unknown }).errors)
 }
 
 function inner(json: any): any {
@@ -90,6 +126,110 @@ function toOperationRequestList(json: any): ListResult<OperationRequest> {
       pages: 1,
     },
   }
+}
+
+function toAdminOrderList(json: any): ListResult<AdminOrderListItem> {
+  const payload = inner(json)
+  const source = Array.isArray(payload?.orders)
+    ? payload
+    : Array.isArray(payload?.data?.orders)
+      ? payload.data
+      : payload
+  const orders = Array.isArray(source?.orders)
+    ? (source.orders as AdminOrderListItem[])
+    : []
+
+  return {
+    items: orders,
+    pagination: source?.pagination ?? {
+      page: 1,
+      limit: 20,
+      total: orders.length,
+      pages: 1,
+    },
+  }
+}
+
+function toAdminOrderDetail(json: any): AdminOrderDetail {
+  const payload = inner(json)
+  const source = payload?.order
+    ? payload
+    : payload?.data?.order
+      ? payload.data
+      : payload
+  if (!source?.order || typeof source.order !== 'object') {
+    throw new Error('Could not read this order')
+  }
+
+  return {
+    order: source.order,
+    logisticsPrefill: source.logisticsPrefill ?? {
+      pickup: { state: '', address: '', name: '', phone: '' },
+      dropoff: { state: '', address: '', name: '', phone: '' },
+      weightKg: 1,
+      declaredValue: Number(source.order.subtotal) || 0,
+      itemDescription: '',
+    },
+    latestShipment: source.latestShipment ?? null,
+    needsLogistics: Boolean(source.needsLogistics),
+    canDispatch: Boolean(source.canDispatch),
+  }
+}
+
+function toDispatchResult(json: any): DispatchLogisticsResult {
+  const payload = inner(json)
+  const source = payload?.shipment
+    ? payload
+    : payload?.data?.shipment
+      ? payload.data
+      : payload
+  if (!source?.shipment) {
+    throw new Error(source?.message || 'Dispatch did not return a shipment')
+  }
+  return {
+    message: source.message || 'Logistics dispatched successfully',
+    order: source.order,
+    shipment: source.shipment,
+  }
+}
+
+function toLogisticsTrack(json: any): LogisticsTrack {
+  const payload = inner(json)
+  const source =
+    payload?.externalId || payload?.shipmentId
+      ? payload
+      : payload?.data?.externalId || payload?.data?.shipmentId
+        ? payload.data
+        : payload
+  if (!source?.externalId && !source?.status) {
+    throw new Error(source?.message || 'Could not read Fez tracking')
+  }
+  return {
+    shipmentId: String(source.shipmentId ?? ''),
+    orderReference: String(source.orderReference ?? ''),
+    provider: 'fez',
+    externalId: String(source.externalId ?? ''),
+    status: source.status,
+    providerStatus: String(source.providerStatus ?? source.status ?? ''),
+    history: Array.isArray(source.history) ? source.history : [],
+    order: source.order && typeof source.order === 'object' ? source.order : undefined,
+    fulfillmentStatus:
+      typeof source.fulfillmentStatus === 'string'
+        ? source.fulfillmentStatus
+        : typeof source.order?.fulfillmentStatus === 'string'
+          ? source.order.fulfillmentStatus
+          : undefined,
+    syncError: typeof source.syncError === 'string' ? source.syncError : undefined,
+  }
+}
+
+function toUpdatedAdminOrder(json: any): AdminOrder {
+  const payload = inner(json)
+  const order = payload?.order ?? payload?.data?.order
+  if (!order || typeof order !== 'object') {
+    throw new Error(payload?.message || 'Could not update this order')
+  }
+  return order as AdminOrder
 }
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -487,6 +627,107 @@ export const adminApi = {
     await request(`/api/admin/categories/${encodeURIComponent(categoryId)}`, {
       method: 'DELETE',
     })
+  },
+
+  listOrders: async (params: {
+    page?: number
+    limit?: number
+    search?: string
+    paymentStatus?: string
+    fulfillmentStatus?: string
+    needsLogistics?: boolean
+    fulfilledBy?: string
+  }): Promise<ListResult<AdminOrderListItem>> => {
+    if (ADMIN_PREVIEW) {
+      const search = params.search?.trim().toLowerCase()
+      const filtered = previewAdminOrders.filter((order) => {
+        if (params.needsLogistics && !order.needsLogistics) return false
+        if (params.paymentStatus && order.paymentStatus !== params.paymentStatus) {
+          return false
+        }
+        if (params.fulfilledBy) {
+          const shipper = order.fulfilledBy === 'platform' ? 'platform' : 'vendor'
+          if (shipper !== params.fulfilledBy) return false
+        }
+        if (
+          params.fulfillmentStatus &&
+          order.fulfillmentStatus !== params.fulfillmentStatus
+        ) {
+          return false
+        }
+        if (!search) return true
+        const haystack = [
+          order.orderReference,
+          order.checkoutReference,
+          order.externalReference,
+          order.customer?.name,
+          order.customer?.email,
+          order.storefrontName,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(search)
+      })
+      return previewList(filtered)
+    }
+
+    const json = await request(
+      `/api/admin/orders${buildQuery({
+        page: params.page,
+        limit: params.limit,
+        search: params.search,
+        paymentStatus: params.paymentStatus,
+        fulfillmentStatus: params.fulfillmentStatus,
+        needsLogistics: params.needsLogistics ? 'true' : undefined,
+        fulfilledBy: params.fulfilledBy,
+      })}`
+    )
+    return toAdminOrderList(json)
+  },
+
+  getOrder: async (orderId: string): Promise<AdminOrderDetail> => {
+    if (ADMIN_PREVIEW) return previewOrderDetail(orderId)
+    const json = await request(`/api/admin/orders/${encodeURIComponent(orderId)}`)
+    return toAdminOrderDetail(json)
+  },
+
+  dispatchLogistics: async (
+    orderId: string,
+    body: DispatchLogisticsBody
+  ): Promise<DispatchLogisticsResult> => {
+    if (ADMIN_PREVIEW) return previewDispatchOrder(orderId, body)
+    const json = await request(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/logistics/dispatch`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }
+    )
+    return toDispatchResult(json)
+  },
+
+  trackLogistics: async (orderId: string): Promise<LogisticsTrack> => {
+    if (ADMIN_PREVIEW) return previewTrackOrder(orderId)
+    const json = await request(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/logistics/track`
+    )
+    return toLogisticsTrack(json)
+  },
+
+  updateFulfillment: async (
+    orderId: string,
+    fulfillmentStatus: 'processing' | 'shipped' | 'delivered' | 'cancelled'
+  ): Promise<AdminOrder> => {
+    if (ADMIN_PREVIEW) return previewUpdateFulfillment(orderId, fulfillmentStatus)
+    const json = await request(
+      `/api/admin/orders/${encodeURIComponent(orderId)}/fulfillment`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ fulfillmentStatus }),
+      }
+    )
+    return toUpdatedAdminOrder(json)
   },
 
   pendingOperationRequestCount: async (): Promise<number> => {

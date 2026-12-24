@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useToast } from "@/components/ui/use-toast"
 import { StorefrontFormDialog } from "@/components/storefronts/StorefrontFormDialog"
+import { StorefrontCatalogSection } from "@/components/storefronts/StorefrontCatalogSection"
 import { StorefrontProductPicker } from "@/components/storefronts/StorefrontProductPicker"
 import { StorefrontStatusBadge } from "@/components/storefronts/StorefrontStatusBadge"
 import {
@@ -850,6 +851,10 @@ export default function StorefrontDetail({
           </div>
         </div>
       )}
+
+      <div className="border-t pt-8">
+        <StorefrontCatalogSection storefrontId={storefrontId} />
+      </div>
 
       <StorefrontProductPicker
         open={pickerOpen}

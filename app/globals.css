@@ -258,31 +258,7 @@ body::-webkit-scrollbar-thumb {
   font-weight: 600;
   line-height: 1.35;
   margin-bottom: 6px;
-  padding-right: 64px;
   color: var(--card-foreground);
-}
-
-.driver-popover.of85-popover .of85-cancel {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  margin: 0;
-  padding: 2px 6px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.driver-popover.of85-popover .of85-cancel:hover,
-.driver-popover.of85-popover .of85-cancel:focus-visible {
-  color: var(--foreground);
-  background: var(--muted);
 }
 
 .driver-popover.of85-popover .driver-popover-description {
@@ -397,6 +373,12 @@ body::-webkit-scrollbar-thumb {
   background: var(--accent);
 }
 
+.driver-popover.of85-popover .driver-popover-navigation-btns button:first-child,
+.driver-popover.of85-popover .driver-popover-navigation-btns button:last-child {
+  min-width: 76px;
+  text-align: center;
+}
+
 .driver-popover.of85-popover .driver-popover-close-btn {
   top: 14px;
   right: 14px;
@@ -406,4 +388,33 @@ body::-webkit-scrollbar-thumb {
 .driver-popover.of85-popover .driver-popover-close-btn:hover,
 .driver-popover.of85-popover .driver-popover-close-btn:focus {
   color: var(--foreground);
+}
+
+@media (max-width: 640px) {
+  .driver-popover.of85-popover {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    max-width: none;
+    padding: 16px;
+  }
+
+  .driver-popover.of85-popover .of85-footer-top {
+    gap: 8px;
+  }
+
+  .driver-popover.of85-popover .driver-popover-navigation-btns {
+    gap: 6px;
+  }
+
+  .driver-popover.of85-popover button.driver-popover-footer-btn,
+  .driver-popover.of85-popover .driver-popover-navigation-btns button {
+    min-width: 56px;
+    padding: 0 10px;
+  }
+
+  .driver-popover.of85-popover .driver-popover-navigation-btns button:first-child,
+  .driver-popover.of85-popover .driver-popover-navigation-btns button:last-child {
+    min-width: 64px;
+  }
 }

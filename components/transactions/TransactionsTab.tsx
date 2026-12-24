@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import {
   History,
   Clock,
@@ -13,6 +13,13 @@ import { redirectToLogin } from "@/lib/authRedirect"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -20,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { walletCategoryLabel, WALLET_CATEGORY_FILTERS } from "@/lib/walletCategories"
 
 const typeBadgeClass = (type: string) =>
   type === "credit"
@@ -63,6 +71,7 @@ export default function TransactionsTab() {
   
   // Pagination state - 20 per page
   const [currentPage, setCurrentPage] = useState<number>(1)
+  const [category, setCategory] = useState("all")
   const [limit] = useState<number>(20)
   const [totalPages, setTotalPages] = useState<number>(1)
   const [totalTransactions, setTotalTransactions] = useState<number>(0)
@@ -78,18 +87,7 @@ export default function TransactionsTab() {
     []
   )
 
-  // Fetch transactions from backend
-  useEffect(() => {
-    fetchTransactions(currentPage)
-  }, [currentPage])
-
-  const fetchTransactions = async (page: number = 1, filters?: {
-    type?: string
-    category?: string
-    status?: string
-    startDate?: string
-    endDate?: string
-  }) => {
+  const fetchTransactions = useCallback(async (page: number = 1, categoryFilter?: string) => {
     try {
       setTransactionsLoading(true)
       setTransactionsError("")
@@ -100,11 +98,7 @@ export default function TransactionsTab() {
         limit: limit.toString(),
       })
       
-      if (filters?.type) params.append('type', filters.type)
-      if (filters?.category) params.append('category', filters.category)
-      if (filters?.status) params.append('status', filters.status)
-      if (filters?.startDate) params.append('startDate', filters.startDate)
-      if (filters?.endDate) params.append('endDate', filters.endDate)
+      if (categoryFilter) params.append('category', categoryFilter)
       
       const response = await fetch(`/api/vendor/wallet/transactions?${params.toString()}`, {
         method: 'GET',
@@ -165,12 +159,35 @@ export default function TransactionsTab() {
     } finally {
       setTransactionsLoading(false)
     }
-  }
+  }, [limit])
+
+  // Fetch transactions from backend
+  useEffect(() => {
+    fetchTransactions(currentPage, category === "all" ? undefined : category)
+  }, [currentPage, category, fetchTransactions])
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-2xl font-bold dark:text-white">Transactions</h2>
+        <Select
+          value={category}
+          onValueChange={(value) => {
+            setCategory(value)
+            setCurrentPage(1)
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-56">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            {WALLET_CATEGORY_FILTERS.map((value) => (
+              <SelectItem key={value} value={value}>
+                {value === "all" ? "All categories" : walletCategoryLabel(value)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Transactions Table */}
@@ -192,7 +209,7 @@ export default function TransactionsTab() {
               <p className="text-red-600 dark:text-red-400 font-semibold">Error loading transactions</p>
               <p className="text-sm text-muted-foreground mt-1">{transactionsError}</p>
               <button
-                onClick={() => fetchTransactions(currentPage)}
+                onClick={() => fetchTransactions(currentPage, category === "all" ? undefined : category)}
                 className="mt-4 text-sm text-primary hover:underline"
               >
                 Try again
@@ -245,8 +262,8 @@ export default function TransactionsTab() {
                         <div className="text-sm text-muted-foreground">{transaction.reference}</div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="capitalize">
-                          {transaction.category}
+                        <Badge variant="secondary">
+                          {walletCategoryLabel(transaction.category)}
                         </Badge>
                       </TableCell>
                       <TableCell>

@@ -78,6 +78,8 @@ export type WalletTransactionCategory =
   | 'adjustment'
   | 'fee'
   | 'reversal'
+  | 'catalog_order'
+  | 'catalog_order_refund'
 export type WalletTransactionStatus = 'pending' | 'completed' | 'failed' | 'reversed'
 
 export interface WalletTransaction {

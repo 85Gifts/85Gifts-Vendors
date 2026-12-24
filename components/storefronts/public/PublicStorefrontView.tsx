@@ -37,6 +37,8 @@ import {
   isProductSoldOut,
   mergeCartItem,
   productHasVariants,
+  productPriceLabel,
+  variantLabel,
   type StorefrontCartItem,
 } from '@/lib/storefrontCart'
 import type {
@@ -134,7 +136,7 @@ function HeroMosaic({
               {product.name}
             </p>
             <p className="text-[11px] text-white/60">
-              {product.price === 0 ? 'Free' : formatNaira(product.price ?? 0)}
+              {productPriceLabel(product)}
             </p>
           </div>
         </div>
@@ -235,11 +237,10 @@ export function PublicStorefrontView({
     }
 
     setCart((current) => mergeCartItem(current, incoming))
+    const optionText = variantLabel(variant) || variant?.sku
     toast({
       title: 'Added to cart',
-      description: `${product.name}${
-        variant?.sku ? ` · ${variant.sku}` : ''
-      } added.`,
+      description: `${product.name}${optionText ? ` · ${optionText}` : ''} added.`,
     })
   }
 
