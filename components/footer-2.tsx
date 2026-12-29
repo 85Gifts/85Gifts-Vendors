@@ -96,6 +96,10 @@ const company = [
 
 const resources = [
 	{
+		title: "Developer",
+		href: "/developer",
+	},
+	{
 		title: "Blog",
 		href: "#",
 	},

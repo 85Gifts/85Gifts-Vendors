@@ -19,6 +19,8 @@ export const redirectToLogin = () => {
   if (currentPath?.startsWith("/events") ||
       currentPath?.startsWith("/event/") ||
       currentPath === "/" ||
+      currentPath === "/developer" ||
+      currentPath?.startsWith("/developer/") ||
       currentPath?.startsWith("/booking-success") ||
       currentPath?.startsWith("/inventory/") ||
       currentPath?.startsWith("/dashboard") ||
