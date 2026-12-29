@@ -32,7 +32,11 @@ import type { CatalogListingStatus, VendorCatalogListing } from "@/app/types/sto
 import { describeError } from "@/lib/apiErrors"
 import { formatNaira } from "@/lib/currency"
 import { storefrontCatalogApi } from "@/lib/storefrontCatalogApi"
-import { wholesalePriceLabel } from "@/components/catalog/price"
+import {
+  formatMarkupPercent,
+  sellingPriceLabelAtMarkup,
+  wholesalePriceLabel,
+} from "@/components/catalog/price"
 
 const PAGE_SIZE = 20
 const STATUSES: CatalogListingStatus[] = [
@@ -74,6 +78,7 @@ function parsePrice(value: string): number | null {
 }
 
 function parseMarkup(value: string): number | null {
+  if (value.trim() === "") return null
   const numeric = Number(value)
   return Number.isFinite(numeric) && numeric >= 0 ? numeric : null
 }
@@ -263,6 +268,9 @@ export function StorefrontCatalogSection({
                       ? ` · Wholesale ${formatNaira(item.wholesalePrice)}`
                       : ""}
                     {item.margin != null ? ` · Margin ${formatNaira(item.margin)}` : ""}
+                    {formatMarkupPercent(item.sellingPrice, item.wholesalePrice)
+                      ? ` · Markup ${formatMarkupPercent(item.sellingPrice, item.wholesalePrice)}`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -523,6 +531,9 @@ function CatalogPicker({
                       <p className="truncate font-medium">{product.name}</p>
                       <p className="text-xs text-muted-foreground">
                         Wholesale {wholesalePriceLabel(product)}
+                        {markupValue != null && sellingPriceLabelAtMarkup(product, markupValue)
+                          ? ` · Sell ${sellingPriceLabelAtMarkup(product, markupValue)} (+${markupValue}%)`
+                          : ""}
                       </p>
                     </div>
                     {added ? <Badge variant="secondary">Added</Badge> : null}
@@ -654,6 +665,10 @@ function PriceDialog({
                   {item.variants.length === 0 && parsePrice(sellingPrice) != null
                     ? ` · Margin ${formatNaira(parsePrice(sellingPrice)! - item.wholesalePrice)}`
                     : ""}
+                  {item.variants.length === 0 &&
+                  formatMarkupPercent(parsePrice(sellingPrice), item.wholesalePrice)
+                    ? ` · Markup ${formatMarkupPercent(parsePrice(sellingPrice), item.wholesalePrice)}`
+                    : ""}
                 </p>
               )}
             </div>
@@ -678,6 +693,9 @@ function PriceDialog({
                   <p className="text-xs text-muted-foreground">
                     Wholesale {formatNaira(variant.wholesalePrice)}
                     {price != null ? ` · Margin ${formatNaira(price - variant.wholesalePrice)}` : ""}
+                    {formatMarkupPercent(price, variant.wholesalePrice)
+                      ? ` · Markup ${formatMarkupPercent(price, variant.wholesalePrice)}`
+                      : ""}
                   </p>
                 </div>
               )

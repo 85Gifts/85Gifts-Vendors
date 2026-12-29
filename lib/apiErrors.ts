@@ -1,3 +1,5 @@
+import { redirectToLogin } from '@/lib/authRedirect'
+
 export interface FieldError {
   field: string
   message: string
@@ -106,7 +108,7 @@ export async function requestJson<T = any>(
   const body = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    if (response.status === 401) onUnauthorized?.()
+    if (response.status === 401) (onUnauthorized ?? redirectToLogin)()
     throw new ApiRequestError(response.status, normalizeError(body), body)
   }
 

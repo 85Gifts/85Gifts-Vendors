@@ -13,6 +13,7 @@ import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { TourProvider } from '@/components/onboarding/TourContext';
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
 import { WelcomeModal } from '@/components/onboarding/WelcomeModal';
+import { AuthSessionGuard } from '@/components/auth/AuthSessionGuard';
 
 const fredoka = Fredoka({
   variable: "--font-fredoka",
@@ -63,7 +64,7 @@ export default function RootLayout({
           <ComingSoonProvider>
            <TourProvider>
             {/* <DevModeBypass /> */}
-            {children}
+            <AuthSessionGuard>{children}</AuthSessionGuard>
             <OnboardingTour />
             <WelcomeModal />
             <Toaster />
