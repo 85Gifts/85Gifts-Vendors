@@ -15,6 +15,7 @@ import type {
   CreateCategoryBody,
   UpdateCategoryBody,
 } from '@/app/types/category'
+import { redirectToLogin } from '@/lib/authRedirect'
 import type {
   AdminOrder,
   AdminOrderDetail,
@@ -57,6 +58,7 @@ async function request<T = any>(url: string, options?: RequestInit): Promise<T> 
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 401) redirectToLogin()
     const message =
       data?.error?.message ||
       (typeof data?.error === 'string' ? data.error : null) ||

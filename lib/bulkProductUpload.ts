@@ -1,3 +1,5 @@
+import { redirectToLogin } from '@/lib/authRedirect'
+
 export type BulkCreatedProduct = {
   id?: string
   name: string
@@ -63,4 +65,39 @@ export function formatBulkIssue(row: { rows?: number[]; name?: string; message?:
     ? `${row.rows.length > 1 ? "Rows" : "Row"} ${row.rows.join(", ")}`
     : "Row"
   return [rows, row.name, row.message].filter(Boolean).join(" · ")
+}
+
+/** POST FormData with real upload progress (fetch cannot report upload progress). */
+export function postFormWithProgress(
+  url: string,
+  body: FormData,
+  onProgress: (percent: number) => void,
+  options: { credentials?: RequestCredentials } = {}
+): Promise<{ status: number; payload: any }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', url)
+    if (options.credentials === 'include') xhr.withCredentials = true
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+      }
+    }
+    xhr.upload.onload = () => onProgress(100)
+
+    xhr.onload = () => {
+      if (xhr.status === 401) redirectToLogin()
+      let payload: any = {}
+      try {
+        payload = xhr.responseText ? JSON.parse(xhr.responseText) : {}
+      } catch {
+        payload = {}
+      }
+      resolve({ status: xhr.status, payload })
+    }
+    xhr.onerror = () => reject(new Error('Upload failed'))
+    xhr.onabort = () => reject(new Error('Upload cancelled'))
+    xhr.send(body)
+  })
 }

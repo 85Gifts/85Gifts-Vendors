@@ -7,7 +7,7 @@ import { publicStorefrontApi } from '@/lib/publicStorefrontApi'
 import type { StorefrontCheckoutOrder } from '@/app/types/publicStorefront'
 
 function shipperLabel(fulfilledBy: StorefrontCheckoutOrder['fulfilledBy']) {
-  return fulfilledBy === 'platform' ? 'Ships from 85Gifts' : 'Ships from the store'
+  return fulfilledBy === 'platform' ? 'Ships separately' : 'Ships from the store'
 }
 
 export function CheckoutParcels({ reference }: { reference?: string }) {
@@ -58,18 +58,18 @@ export function CheckoutParcels({ reference }: { reference?: string }) {
   const split = orders.length > 1
 
   return (
-    <div className="mt-4 overflow-hidden rounded-[1.6rem] border border-white/10 bg-white/[0.04] text-left">
-      <div className="border-b border-white/10 p-5 sm:p-6">
-        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">
+    <div className="mt-4 overflow-hidden rounded-[1.6rem] border border-border bg-background text-left">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
           {split ? 'Deliveries' : 'Delivery'}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-slate-300">
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {split
             ? 'This payment covers two deliveries. Each ships separately.'
             : shipperLabel(orders[0].fulfilledBy)}
         </p>
         {checkoutReference ? (
-          <p className="mt-2 font-mono text-xs text-slate-500">
+          <p className="mt-2 font-mono text-xs text-muted-foreground">
             Checkout {checkoutReference}
           </p>
         ) : null}
@@ -78,13 +78,13 @@ export function CheckoutParcels({ reference }: { reference?: string }) {
         {orders.map((order) => (
           <li
             key={order.orderReference}
-            className="flex items-start justify-between gap-4 border-b border-white/10 p-5 last:border-b-0 sm:p-6"
+            className="flex items-start justify-between gap-4 border-b border-border p-5 last:border-b-0 sm:p-6"
           >
             <div className="min-w-0">
-              <p className="break-all font-mono text-sm text-white">
+              <p className="break-all font-mono text-sm text-foreground">
                 {order.orderReference}
               </p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {shipperLabel(order.fulfilledBy)}
                 {typeof order.itemCount === 'number'
                   ? ` · ${order.itemCount} ${order.itemCount === 1 ? 'item' : 'items'}`

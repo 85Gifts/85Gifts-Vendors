@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,6 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
 import { storefrontApi } from "@/lib/storefrontApi"
+import { uploadImageToCloudinary, validateImageFile } from "@/lib/cloudinary"
 import type {
   Storefront,
   StorefrontLayout,
@@ -70,6 +71,8 @@ export function StorefrontFormDialog({
   const [errors, setErrors] = useState<FormErrors>({})
   const [formError, setFormError] = useState("")
   const [saving, setSaving] = useState(false)
+  const [uploadingBanner, setUploadingBanner] = useState(false)
+  const bannerInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -88,11 +91,39 @@ export function StorefrontFormDialog({
     )
     setErrors({})
     setFormError("")
+    setUploadingBanner(false)
   }, [open, storefront])
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
     setErrors((current) => ({ ...current, [key]: undefined }))
+  }
+
+  const handleBannerUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+
+    const problem = validateImageFile(file, 10)
+    if (problem) {
+      setErrors((current) => ({ ...current, banner: problem }))
+      return
+    }
+
+    setUploadingBanner(true)
+    setErrors((current) => ({ ...current, banner: undefined }))
+    try {
+      const url = await uploadImageToCloudinary(file)
+      setForm((current) => ({ ...current, banner: url }))
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        banner:
+          error instanceof Error ? error.message : "Could not upload the banner image.",
+      }))
+    } finally {
+      setUploadingBanner(false)
+    }
   }
 
   const validate = (): boolean => {
@@ -119,11 +150,7 @@ export function StorefrontFormDialog({
     }
 
     if (banner && !/^https?:\/\//i.test(banner)) {
-      next.banner = "Enter a full http:// or https:// image URL."
-    }
-
-    if (theme.length > 100) {
-      next.theme = "Keep the theme under 100 characters."
+      next.banner = "Upload an image or use a full http:// or https:// URL."
     }
 
     setErrors(next)
@@ -274,14 +301,62 @@ export function StorefrontFormDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="storefront-banner">Banner image URL</Label>
-              <Input
+              <Label htmlFor="storefront-banner">Banner image</Label>
+              <input
+                ref={bannerInputRef}
                 id="storefront-banner"
-                value={form.banner}
-                onChange={(event) => update("banner", event.target.value)}
-                placeholder="https://..."
-                aria-invalid={Boolean(errors.banner)}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleBannerUpload}
+                disabled={uploadingBanner || saving}
               />
+              {form.banner ? (
+                <div className="overflow-hidden rounded-lg border">
+                  <img
+                    src={form.banner}
+                    alt="Storefront banner preview"
+                    className="aspect-[16/7] w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between gap-2 border-t p-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => bannerInputRef.current?.click()}
+                      disabled={uploadingBanner || saving}
+                    >
+                      {uploadingBanner && <Loader2 className="size-4 animate-spin" />}
+                      {uploadingBanner ? "Uploading..." : "Replace image"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => update("banner", "")}
+                      disabled={uploadingBanner || saving}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto w-full justify-start border-dashed px-4 py-5 text-left"
+                  onClick={() => bannerInputRef.current?.click()}
+                  disabled={uploadingBanner || saving}
+                >
+                  {uploadingBanner && <Loader2 className="size-4 animate-spin" />}
+                  <span className="flex flex-col">
+                    <span>{uploadingBanner ? "Uploading banner..." : "Upload banner image"}</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      PNG, JPG or WebP up to 10MB. Uploaded to Cloudinary.
+                    </span>
+                  </span>
+                </Button>
+              )}
               {errors.banner && (
                 <p className="text-xs text-destructive">{errors.banner}</p>
               )}
@@ -289,17 +364,22 @@ export function StorefrontFormDialog({
 
             <div className="space-y-2">
               <Label htmlFor="storefront-theme">Theme</Label>
-              <Input
-                id="storefront-theme"
-                value={form.theme}
-                onChange={(event) => update("theme", event.target.value)}
-                maxLength={100}
-                placeholder="e.g. warm"
-                aria-invalid={Boolean(errors.theme)}
-              />
-              {errors.theme && (
-                <p className="text-xs text-destructive">{errors.theme}</p>
-              )}
+              <Select
+                value={["light", "dark"].includes(form.theme) ? form.theme : "site"}
+                onValueChange={(value) => update("theme", value === "site" ? "" : value)}
+              >
+                <SelectTrigger id="storefront-theme" className="w-full">
+                  <SelectValue placeholder="Follow site theme" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="site">Follow site theme</SelectItem>
+                  <SelectItem value="light">Light</SelectItem>
+                  <SelectItem value="dark">Dark</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Controls the public storefront palette.
+              </p>
             </div>
           </div>
 
@@ -335,11 +415,11 @@ export function StorefrontFormDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={saving}
+              disabled={saving || uploadingBanner}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || uploadingBanner}>
               {saving && <Loader2 className="size-4 animate-spin" />}
               {isEdit ? "Save changes" : "Create storefront"}
             </Button>

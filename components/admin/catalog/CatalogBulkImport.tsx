@@ -4,11 +4,13 @@ import { useRef, useState, type ChangeEvent } from "react"
 import Link from "next/link"
 import { ArrowLeft, Download, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import {
   csvFileProblem,
   formatBulkIssue,
+  postFormWithProgress,
   readBulk,
   type BulkRead,
   type BulkResult,
@@ -26,14 +28,19 @@ const COLUMN_GUIDE = [
 
 type Phase = "idle" | "checking" | "importing"
 
-async function postBulk(file: File, dryRun: boolean): Promise<BulkRead> {
+async function postBulk(
+  file: File,
+  dryRun: boolean,
+  onProgress: (percent: number) => void
+): Promise<BulkRead> {
   const body = new FormData()
   body.append("file", file)
-  const response = await fetch(
+  const { payload } = await postFormWithProgress(
     dryRun ? "/api/admin/catalog/bulk?dryRun=true" : "/api/admin/catalog/bulk",
-    { method: "POST", body, credentials: "include" }
+    body,
+    onProgress,
+    { credentials: "include" }
   )
-  const payload = await response.json().catch(() => ({}))
   return readBulk(payload)
 }
 
@@ -45,6 +52,7 @@ export default function CatalogBulkImport() {
   const [downloading, setDownloading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [outcome, setOutcome] = useState<BulkRead | null>(null)
+  const [progress, setProgress] = useState(0)
 
   const result: BulkResult | null = outcome?.result ?? null
   const ready = result?.dryRun ? (result.ready ?? []) : []
@@ -82,9 +90,10 @@ export default function CatalogBulkImport() {
   const check = async (next: File) => {
     const id = ++requestId.current
     setPhase("checking")
+    setProgress(0)
     setOutcome(null)
     try {
-      const read = await postBulk(next, true)
+      const read = await postBulk(next, true, setProgress)
       if (id === requestId.current) setOutcome(read)
     } catch {
       if (id === requestId.current) setOutcome({ message: "Upload failed", result: null })
@@ -111,8 +120,9 @@ export default function CatalogBulkImport() {
     if (!file || ready.length === 0) return
     const id = ++requestId.current
     setPhase("importing")
+    setProgress(0)
     try {
-      const read = await postBulk(file, false)
+      const read = await postBulk(file, false, setProgress)
       if (id !== requestId.current) return
       setOutcome(read)
       const created = read.result?.created ?? read.result?.products?.length ?? 0
@@ -182,8 +192,21 @@ export default function CatalogBulkImport() {
             Selected: <span className="font-medium text-foreground">{file.name}</span>
           </p>
         ) : null}
-        {phase === "checking" ? <p className="text-sm text-muted-foreground">Checking rows...</p> : null}
-        {phase === "importing" ? <p className="text-sm text-muted-foreground">Importing products...</p> : null}
+        {phase !== "idle" ? (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {progress >= 100
+                  ? phase === "checking"
+                    ? "Processing rows..."
+                    : "Importing products..."
+                  : "Uploading file..."}
+              </span>
+              <span>{progress}%</span>
+            </div>
+            <Progress value={progress} />
+          </div>
+        ) : null}
 
         {phase === "idle" && ready.length > 0 ? (
           <div className="space-y-2 rounded-lg border bg-muted/50 p-3 text-sm">

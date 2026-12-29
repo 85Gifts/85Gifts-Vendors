@@ -47,24 +47,24 @@ export function StorefrontCartSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full gap-0 border-l border-white/10 bg-[#070b14] p-0 text-white [&>button]:text-white/60 [&>button]:hover:text-white sm:max-w-md"
+        className="w-full gap-0 border-l border-border bg-background p-0 text-foreground [&>button]:text-muted-foreground [&>button]:hover:text-foreground sm:max-w-md"
       >
-        <SheetHeader className="relative overflow-hidden border-b border-white/10 p-5 pr-12">
+        <SheetHeader className="relative overflow-hidden border-b border-border p-5 pr-12">
 
           <SheetTitle asChild>
-            <div className="relative flex items-center gap-2.5 text-white">
+            <div className="relative flex items-center gap-2.5 text-foreground">
               <div className="flex size-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-500/15 text-blue-300">
                 <ShoppingBagIcon size={16} />
               </div>
               Your cart
               {count > 0 ? (
-                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-foreground">
                   {count}
                 </span>
               ) : null}
             </div>
           </SheetTitle>
-          <SheetDescription className="relative text-slate-400">
+          <SheetDescription className="relative text-muted-foreground">
             Items from this storefront only. You can adjust quantities here.
           </SheetDescription>
         </SheetHeader>
@@ -72,16 +72,16 @@ export function StorefrontCartSheet({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {items.length === 0 ? (
             <div className="flex h-full min-h-64 flex-col items-center justify-center text-center">
-              <div className="mb-3 flex size-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-                <ShoppingBagIcon size={24} className="text-slate-500" />
+              <div className="mb-3 flex size-14 items-center justify-center rounded-2xl border border-border bg-muted/50">
+                <ShoppingBagIcon size={24} className="text-muted-foreground" />
               </div>
               <p className="font-medium">Your cart is empty</p>
-              <p className="mt-1 max-w-xs text-sm text-slate-400">
+              <p className="mt-1 max-w-xs text-sm text-muted-foreground">
                 Add a product from this storefront to start your order.
               </p>
               <Button
                 variant="outline"
-                className="mt-5 border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                className="mt-5 border-border bg-transparent text-foreground hover:bg-muted hover:text-foreground"
                 onClick={() => onOpenChange(false)}
               >
                 Continue shopping
@@ -92,7 +92,7 @@ export function StorefrontCartSheet({
               {items.map((item) => (
                 <li
                   key={item.key}
-                  className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3"
+                  className="flex gap-3 rounded-2xl border border-border bg-muted/50 p-3"
                 >
                   {item.image ? (
                     <div
@@ -102,7 +102,7 @@ export function StorefrontCartSheet({
                       aria-label={item.name}
                    />
                   ) : (
-                    <div className="flex size-[4.5rem] shrink-0 items-center justify-center rounded-xl border border-white/10 bg-blue-500/10 text-blue-300">
+                    <div className="flex size-[4.5rem] shrink-0 items-center justify-center rounded-xl border border-border bg-blue-500/10 text-blue-300">
                       <GiftIcon size={24} />
                     </div>
                   )}
@@ -114,20 +114,20 @@ export function StorefrontCartSheet({
                           {item.name}
                         </p>
                         {item.variantLabel ? (
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-muted-foreground">
                             {item.variantLabel}
                           </p>
                         ) : null}
                         {item.source === 'catalog' ? (
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            Ships from 85Gifts
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Ships separately
                           </p>
                         ) : null}
                       </div>
                       <button
                         type="button"
                         onClick={() => onRemove(item.key)}
-                        className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-red-500/10 hover:text-red-400"
+                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-400"
                         aria-label={`Remove ${item.name}`}
                       >
                         <Trash2Icon size={14} />
@@ -135,12 +135,12 @@ export function StorefrontCartSheet({
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 rounded-lg border border-white/10 p-0.5">
+                      <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          className="text-slate-300 hover:bg-white/10 hover:text-white"
+                          className="text-foreground hover:bg-muted hover:text-foreground"
                           onClick={() =>
                             onUpdateQuantity(item.key, item.quantity - 1)
                           }
@@ -156,7 +156,7 @@ export function StorefrontCartSheet({
                           type="button"
                           variant="ghost"
                           size="icon-xs"
-                          className="text-slate-300 hover:bg-white/10 hover:text-white"
+                          className="text-foreground hover:bg-muted hover:text-foreground"
                           onClick={() =>
                             onUpdateQuantity(item.key, item.quantity + 1)
                           }
@@ -178,13 +178,13 @@ export function StorefrontCartSheet({
         </div>
 
         {items.length > 0 ? (
-          <SheetFooter className="border-t border-white/10 bg-white/[0.02] p-5">
-            <div className="mb-2 rounded-xl border border-white/10 bg-white/[0.035] p-3.5">
+          <SheetFooter className="border-t border-border bg-muted/30 p-5">
+            <div className="mb-2 rounded-xl border border-border bg-muted/50 p-3.5">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-400">Subtotal</span>
+                <span className="text-muted-foreground">Subtotal</span>
                 <span className="text-lg font-bold">{formatNaira(subtotal)}</span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Delivery details are collected at checkout.
               </p>
             </div>
@@ -195,7 +195,7 @@ export function StorefrontCartSheet({
               <ShoppingBagIcon size={16} />
               Proceed to checkout
             </Button>
-            <div className="mt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+            <div className="mt-1 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
               <ShieldCheckIcon size={14} className="text-emerald-400" />
               Secured by Paystack
             </div>
