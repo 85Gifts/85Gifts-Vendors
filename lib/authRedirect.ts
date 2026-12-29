@@ -37,6 +37,22 @@ export const redirectToLogin = () => {
   if (AUTH_PATHS.some((path) => currentPath === path || currentPath.startsWith(path))) {
     return
   }
+  
+  // Don't redirect from public routes
+  if (currentPath?.startsWith("/events") ||
+      currentPath?.startsWith("/event/") ||
+      currentPath === "/" ||
+      currentPath === "/developer" ||
+      currentPath?.startsWith("/developer/") ||
+      currentPath?.startsWith("/booking-success") ||
+      currentPath?.startsWith("/inventory/") ||
+      currentPath?.startsWith("/dashboard") ||
+      currentPath?.startsWith("/reseller-dashboard") ||
+      currentPath?.startsWith("/admin")) {
+    return
+  }
+  
+  // Prevent multiple redirects
 
   // Don't redirect from public marketplace/storefront/order pages.
   if (isPublicPath(currentPath)) return

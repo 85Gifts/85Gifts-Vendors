@@ -52,6 +52,8 @@ export function VendorAuthProvider({ children }: { children: ReactNode }) {
                          pathname?.startsWith('/inventory/') ||
                          pathname?.startsWith('/storefronts') ||
                          pathname?.startsWith('/store/') ||
+                         pathname === '/developer' ||
+                         pathname?.startsWith('/developer/') ||
                          pathname?.startsWith('/order/') ||
                          pathname?.startsWith('/reseller-dashboard') ||
                          pathname?.startsWith('/admin');
@@ -62,7 +64,9 @@ export function VendorAuthProvider({ children }: { children: ReactNode }) {
     const isSessionAwarePage =
       pathname === '/' ||
       pathname === '/login' ||
-      pathname === '/register';
+      pathname === '/register' ||
+      pathname === '/developer' ||
+      pathname?.startsWith('/developer/');
 
     if (!isAuthPage && !isPublicRoute) {
       checkAuth();

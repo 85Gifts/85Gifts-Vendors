@@ -281,6 +281,32 @@ export default function LandingPage() {
         </div>
       </motion.section>
 
+      <motion.section
+        id="developer"
+        variants={sectionVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: "-80px" }}
+        className="relative py-20"
+      >
+        <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+          <p className="text-sm font-medium text-blue-500">Developers</p>
+          <h2 className="mt-3 text-3xl font-bold lg:text-5xl">
+            The first product API in Africa
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
+            Read the wholesale catalog from your own system, place an order for
+            your customer, and let OmniFlow85 ship it. One key. A few simple calls.
+          </p>
+          <Link
+            href="/developer"
+            className="mt-8 inline-flex h-11 items-center justify-center rounded-md bg-blue-500 px-5 text-sm font-medium text-white hover:bg-blue-600"
+          >
+            Read the developer page
+          </Link>
+        </div>
+      </motion.section>
+
       {/* Features Section */}
       <motion.section
         id="features"

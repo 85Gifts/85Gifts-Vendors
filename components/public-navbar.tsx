@@ -19,12 +19,13 @@ import {
 } from "@/components/ui/resizable-navbar"
 
 const navItems = [
-  { name: "Features", link: "#features" },
+  { name: "Features", link: "/#features" },
   { name: "Storefronts", link: "/storefronts" },
   { name: "Events", link: "/events" },
+  { name: "Developer", link: "/developer" },
   { name: "Resellers", link: "/reseller-dashboard" },
-  { name: "Reviews", link: "#testimonials" },
-  { name: "Contact", link: "#contact" },
+  { name: "Reviews", link: "/#testimonials" },
+  { name: "Contact", link: "/#contact" },
 ]
 
 export function PublicNavbar({ onDark = false }: { onDark?: boolean }) {
