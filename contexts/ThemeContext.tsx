@@ -41,7 +41,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   return (
-    <ThemeContext.Provider value={{ theme: mounted ? theme : "light", toggleTheme }}>
+    <ThemeContext.Provider value={{ theme: mounted ? theme : "dark", toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   )

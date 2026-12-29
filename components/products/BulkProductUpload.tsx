@@ -12,11 +12,13 @@ import {
 } from "react"
 import { Download, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import {
   csvFileProblem,
   formatBulkIssue,
+  postFormWithProgress,
   readBulk,
   type BulkRead,
   type BulkResult,
@@ -69,17 +71,18 @@ function useBulkUpload() {
   return value
 }
 
-async function postBulk(file: File, dryRun: boolean): Promise<BulkRead> {
+async function postBulk(
+  file: File,
+  dryRun: boolean,
+  onProgress: (percent: number) => void
+): Promise<BulkRead> {
   const body = new FormData()
   body.append("file", file)
-  const response = await fetch(
+  const { payload } = await postFormWithProgress(
     dryRun ? "/api/products/bulk?dryRun=true" : "/api/products/bulk",
-    {
-      method: "POST",
-      body,
-    }
+    body,
+    onProgress
   )
-  const payload = await response.json().catch(() => ({}))
   return readBulk(payload)
 }
 
@@ -138,6 +141,7 @@ export function BulkProductUpload({
   const [downloading, setDownloading] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [outcome, setOutcome] = useState<BulkRead | null>(null)
+  const [progress, setProgress] = useState(0)
 
   const downloadTemplate = useCallback(async () => {
     setDownloading(true)
@@ -175,9 +179,10 @@ export function BulkProductUpload({
   const checkFile = useCallback(async (nextFile: File) => {
     const id = ++requestId.current
     setPhase("checking")
+    setProgress(0)
     setOutcome(null)
     try {
-      const next = await postBulk(nextFile, true)
+      const next = await postBulk(nextFile, true, setProgress)
       if (id !== requestId.current) return
       setOutcome(next)
     } catch {
@@ -211,8 +216,9 @@ export function BulkProductUpload({
 
     const id = ++requestId.current
     setPhase("importing")
+    setProgress(0)
     try {
-      const next = await postBulk(file, false)
+      const next = await postBulk(file, false, setProgress)
       if (id !== requestId.current) return
       setOutcome(next)
 
@@ -257,6 +263,7 @@ export function BulkProductUpload({
     <BulkUploadPanel
       file={file}
       phase={phase}
+      progress={progress}
       outcome={outcome}
       fileInputRef={fileInputRef}
       onFileChange={onFileChange}
@@ -318,6 +325,7 @@ export function BulkUploadActions() {
 function BulkUploadPanel({
   file,
   phase,
+  progress,
   outcome,
   fileInputRef,
   onFileChange,
@@ -326,6 +334,7 @@ function BulkUploadPanel({
 }: {
   file: File | null
   phase: Phase
+  progress: number
   outcome: BulkRead | null
   fileInputRef: RefObject<HTMLInputElement | null>
   onFileChange: (event: ChangeEvent<HTMLInputElement>) => void
@@ -377,11 +386,20 @@ function BulkUploadPanel({
               Selected file: <span className="font-medium text-foreground">{file.name}</span>
             </p>
           ) : null}
-          {phase === "checking" ? (
-            <p className="text-sm text-muted-foreground">Checking rows…</p>
-          ) : null}
-          {phase === "importing" ? (
-            <p className="text-sm text-muted-foreground">Importing products…</p>
+          {phase !== "idle" ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  {progress >= 100
+                    ? phase === "checking"
+                      ? "Processing rows…"
+                      : "Importing products…"
+                    : "Uploading file…"}
+                </span>
+                <span>{progress}%</span>
+              </div>
+              <Progress value={progress} />
+            </div>
           ) : null}
           {canImport ? (
             <Button type="button" size="sm" onClick={onConfirm}>

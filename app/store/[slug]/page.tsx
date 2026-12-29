@@ -30,8 +30,8 @@ export async function generateMetadata({
   const { slug } = await params
   const name = humanizeSlug(slug) || 'Storefront'
   return {
-    title: `${name} | 85Gifts`,
-    description: `Shop gifts and products from ${name} on 85Gifts. Secure checkout powered by Paystack.`,
+    title: `${name} | Storefront`,
+    description: `Shop gifts and products from ${name}. Secure checkout powered by Paystack.`,
   }
 }
 

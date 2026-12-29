@@ -5,9 +5,9 @@ import type { PublicStorefrontListResult } from '@/app/types/publicStorefront'
 import type { StorefrontSort } from '@/components/storefronts/public/PublicStorefrontsListing'
 
 export const metadata: Metadata = {
-  title: 'Storefronts | 85Gifts',
+  title: 'Storefronts',
   description:
-    'Discover gift storefronts from trusted vendors on 85Gifts. Browse products and check out securely.',
+    'Discover gift storefronts from trusted vendors. Browse products and check out securely.',
 }
 
 const PAGE_SIZE = 12

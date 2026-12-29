@@ -263,7 +263,7 @@ export function StorefrontCheckoutDialog({
                   {item.name}
                   {item.variantLabel ? ` · ${item.variantLabel}` : ''} ×{' '}
                   {item.quantity}
-                  {item.source === 'catalog' ? ' · Ships from 85Gifts' : ''}
+                  {item.source === 'catalog' ? ' · Ships separately' : ''}
                 </span>
                 <span className="shrink-0 font-medium text-foreground">
                   {formatNaira(item.unitPrice * item.quantity)}
@@ -414,8 +414,8 @@ export function StorefrontCheckoutDialog({
           <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
             <ShieldCheckIcon size={16} className="mt-0.5 shrink-0 text-emerald-600" />
             <span>
-              Payments are processed securely by Paystack. 85Gifts never sees
-              your card details.
+              Payments are processed securely by Paystack. We never see your
+              card details.
             </span>
           </div>
 

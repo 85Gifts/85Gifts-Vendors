@@ -8,6 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -138,26 +145,31 @@ function ContactFields({
           error={stateError}
           hint={hints.state}
         >
-          <select
-            id={`${side}-state`}
-            value={contact.state}
+          <Select
+            value={contact.state || undefined}
+            onValueChange={(value) => onChange("state", value)}
             disabled={disabled || statesLoading}
-            aria-invalid={Boolean(stateError)}
-            onChange={(event) => onChange("state", event.target.value)}
-            className={cn(
-              "border-input dark:bg-input/30 h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
-              attentionClass(Boolean(stateError), Boolean(hints.state))
-            )}
           >
-            <option value="">
-              {statesLoading ? "Loading states…" : "Select state"}
-            </option>
-            {options.map((state) => (
-              <option key={state.name} value={state.name}>
-                {state.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={`${side}-state`}
+              aria-invalid={Boolean(stateError)}
+              className={cn(
+                "w-full",
+                attentionClass(Boolean(stateError), Boolean(hints.state))
+              )}
+            >
+              <SelectValue
+                placeholder={statesLoading ? "Loading states…" : "Select state"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((state) => (
+                <SelectItem key={state.name} value={state.name}>
+                  {state.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Field>
         <Field
           label="Phone"

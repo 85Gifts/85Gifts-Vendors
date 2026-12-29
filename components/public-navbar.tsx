@@ -48,7 +48,7 @@ export function PublicNavbar({ onDark = false }: { onDark?: boolean }) {
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
-  const onDarkHero = onDark && !scrolled
+  const onDarkHero = onDark && theme === "dark" && !scrolled
   const darkHeroClasses = onDarkHero
     ? "[&_a]:!text-white/90 [&_a:hover]:!text-white [&_span]:!text-white [&_button]:!text-white [&_svg]:!text-white"
     : ""

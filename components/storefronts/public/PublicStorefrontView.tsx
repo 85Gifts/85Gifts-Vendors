@@ -100,17 +100,17 @@ function HeroMosaic({
 
   if (tiles.length === 0) {
     return (
-      <div className="relative overflow-hidden rounded-[1.6rem] border border-white/10 bg-white/[0.04]">
+      <div className="relative overflow-hidden rounded-[1.6rem] border border-border bg-card">
         <div
           className={`absolute inset-0 ${storefrontAccent(storefront.slug)} opacity-60`}
           aria-hidden="true"
        />
         <div className="relative flex h-full min-h-64 flex-col justify-end p-6">
-          <StoreIcon size={40} className="mb-4 text-white/50" />
-          <p className="text-sm font-medium text-white">
+          <StoreIcon size={40} className="mb-4 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">
             New collection coming soon
           </p>
-          <p className="mt-1 text-xs text-white/60">
+          <p className="mt-1 text-xs text-muted-foreground">
             This vendor is still setting up their products.
           </p>
         </div>
@@ -123,7 +123,7 @@ function HeroMosaic({
       {tiles.map((product, index) => (
         <div
           key={product.id}
-          className={`group relative overflow-hidden rounded-[1.2rem] border border-white/10 bg-white/[0.04] ${
+          className={`group relative overflow-hidden rounded-[1.2rem] border border-border bg-card ${
             index > 1 ? 'hidden sm:block' : ''
           }`}
         >
@@ -219,7 +219,7 @@ export function PublicStorefrontView({
   const count = cartCount(cart)
   const subtotal = cartSubtotal(cart)
   const vendorName =
-    storefront.vendor?.businessName || storefront.vendor?.name || '85Gifts vendor'
+    storefront.vendor?.businessName || storefront.vendor?.name || 'Store vendor'
   const addItem = (
     product: PublicStorefrontProduct,
     variant?: PublicStorefrontVariant,
@@ -333,19 +333,27 @@ export function PublicStorefrontView({
       })
     : null
 
+  const selectedTheme = storefront.displaySettings?.theme?.toLowerCase()
+  const themeClass =
+    selectedTheme === 'light'
+      ? 'storefront-theme-light'
+      : selectedTheme === 'dark'
+        ? 'storefront-theme-dark'
+        : ''
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#05070d]/95 text-white backdrop-blur">
+    <div className={`min-h-screen bg-background text-foreground ${themeClass}`}>
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 text-foreground backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-[11px] font-bold">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-[11px] font-bold">
               {storefrontInitials(storefront.name)}
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight">
                 {storefront.name}
               </p>
-              <p className="truncate text-[11px] text-white/50">
+              <p className="truncate text-[11px] text-muted-foreground">
                 by {vendorName}
               </p>
             </div>
@@ -366,7 +374,7 @@ export function PublicStorefrontView({
         </div>
       </header>
 
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#05070d] text-white">
+      <section className="relative overflow-hidden border-b border-border bg-card text-foreground">
         <div
           className="pointer-events-none absolute inset-0 opacity-60"
           style={STOREFRONT_PATTERN_STYLE}
@@ -382,26 +390,26 @@ export function PublicStorefrontView({
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[1.12fr_0.88fr] lg:gap-6">
-            <div className="relative flex flex-col overflow-hidden rounded-[1.8rem] border border-white/10 bg-[#0b1120] p-6 sm:p-8">
+            <div className="relative flex flex-col overflow-hidden rounded-[1.8rem] border border-border bg-background p-6 sm:p-8">
               <div
-                className="absolute -right-16 -top-16 size-48 rounded-full border border-white/10"
+                className="absolute -right-16 -top-16 size-48 rounded-full border border-border"
                 aria-hidden="true"
              />
               <div
-                className="absolute -right-6 -top-6 size-32 rounded-full border border-white/5"
+                className="absolute -right-6 -top-6 size-32 rounded-full border border-border/60"
                 aria-hidden="true"
              />
 
               <div className="relative">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-xs font-bold text-white backdrop-blur">
+                  <span className="flex size-9 items-center justify-center rounded-xl border border-border bg-muted text-xs font-bold text-foreground backdrop-blur">
                     {storefrontInitials(storefront.name)}
                   </span>
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-white/45">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                       Storefront by
                     </p>
-                    <p className="text-xs font-medium text-white/85">
+                    <p className="text-xs font-medium text-foreground">
                       {vendorName}
                     </p>
                   </div>
@@ -415,15 +423,15 @@ export function PublicStorefrontView({
                   {storefront.name}
                 </h1>
                 {storefront.description ? (
-                  <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                  <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
                     {storefront.description}
                   </p>
                 ) : null}
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
                   <div className="inline-flex items-center gap-1.5">
                     <GiftIcon size={14} className="text-blue-400" />
-                    <span className="text-white">{storefront.productCount}</span>
+                    <span className="text-foreground">{storefront.productCount}</span>
                     {storefront.productCount === 1 ? ' product' : ' products'}
                   </div>
                   <div className="inline-flex items-center gap-1.5">
@@ -460,14 +468,14 @@ export function PublicStorefrontView({
                         block: 'start',
                       })
                     }
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-5 text-sm font-medium text-white/85 transition-colors hover:border-white/30 hover:text-white"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                   >
                     Browse the collection
                     <ArrowUpRightIcon size={16} />
                   </button>
                 </div>
 
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-white/10 pt-5 text-[11px] text-slate-400">
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-border pt-5 text-[11px] text-muted-foreground">
                   <div className="inline-flex items-center gap-1.5">
                     <ShieldCheckIcon size={14} className="text-emerald-400" />
                     Payments secured by Paystack
@@ -616,10 +624,10 @@ export function PublicStorefrontView({
       </main>
 
       {count > 0 && !cartOpen && !checkoutOpen ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#070b14]/95 p-3 text-white backdrop-blur-md sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 text-foreground backdrop-blur-md sm:hidden">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-muted-foreground">
                 {count} {count === 1 ? 'item' : 'items'}
               </p>
               <p className="text-sm font-bold">{formatNaira(subtotal)}</p>
@@ -641,7 +649,7 @@ export function PublicStorefrontView({
           Fulfilled by {vendorName}
         </p>
         <p className="mt-3 text-[11px] text-muted-foreground/70">
-          Payments secured by Paystack · Store powered by Omniflow85
+          Payments secured by Paystack
         </p>
       </footer>
 

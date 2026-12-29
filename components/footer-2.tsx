@@ -64,7 +64,7 @@ export function Footer2() {
 			<FullWidthDivider />
 			<div className="flex items-center justify-center gap-2 py-4">
 				<p className="text-center font-light text-muted-foreground text-sm">
-					&copy; {new Date().getFullYear()} omniflow85, All rights reserved
+					&copy; {new Date().getFullYear()}, All rights reserved
 				</p>
 			</div>
 		</footer>

@@ -122,7 +122,7 @@ function PreviewArt({ storefront }: { storefront: PublicStorefrontListItem }) {
       className={`absolute inset-0 ${storefrontAccent(storefront.slug)}`}
       aria-hidden="true"
     >
-      <div className="absolute -right-4 -top-6 text-[7rem] font-bold leading-none text-white/10">
+      <div className="absolute -right-4 -top-6 text-[7rem] font-bold leading-none text-foreground/10">
         {storefrontInitials(storefront.name).slice(0, 1)}
       </div>
     </div>
@@ -140,20 +140,20 @@ function HeroShowcase({
   return (
     <div className="relative mx-auto hidden h-[430px] w-full max-w-[470px] lg:block">
       <div
-        className="absolute inset-x-10 top-2 h-[300px] rounded-[1.5rem] border border-white/10 bg-white/[0.04]"
+        className="absolute inset-x-10 top-2 h-[300px] rounded-[1.5rem] border border-border bg-muted/40"
         aria-hidden="true"
       />
 
       {third ? (
-        <div className="absolute left-20 right-0 top-8 z-10 h-[280px] rotate-[3deg] overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#0a0f1d] shadow-2xl shadow-black/40 transition-transform duration-300 hover:rotate-[1.5deg]">
+        <div className="absolute left-20 right-0 top-8 z-10 h-[280px] rotate-[3deg] overflow-hidden rounded-[1.4rem] border border-border bg-card shadow-2xl shadow-black/40 transition-transform duration-300 hover:rotate-[1.5deg]">
           <div className="relative h-24 overflow-hidden">
             <PreviewArt storefront={third} />
           </div>
           <div className="px-4 pb-4">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-white/45">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
               {third.vendor?.businessName || 'Independent vendor'}
             </div>
-            <div className="mt-1 line-clamp-1 text-sm font-semibold text-white">
+            <div className="mt-1 line-clamp-1 text-sm font-semibold text-foreground">
               {third.name}
             </div>
           </div>
@@ -161,13 +161,13 @@ function HeroShowcase({
       ) : null}
 
       {second ? (
-        <div className="absolute left-10 right-6 top-16 z-20 h-[300px] -rotate-[2deg] overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#0b1120] shadow-2xl shadow-black/50">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+        <div className="absolute left-10 right-6 top-16 z-20 h-[300px] -rotate-[2deg] overflow-hidden rounded-[1.4rem] border border-border bg-card shadow-2xl shadow-black/50">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex size-6 items-center justify-center rounded-full bg-blue-500/15 text-[9px] font-bold text-blue-300">
+              <div className="flex size-6 items-center justify-center rounded-full bg-blue-500/15 text-[9px] font-bold text-blue-600 dark:text-blue-600 dark:text-blue-400">
                 {storefrontInitials(second.name)}
               </div>
-              <div className="line-clamp-1 text-xs font-medium text-white/85">
+              <div className="line-clamp-1 text-xs font-medium text-foreground">
                 {second.name}
               </div>
             </div>
@@ -177,46 +177,46 @@ function HeroShowcase({
             <PreviewArt storefront={second} />
           </div>
           <div className="flex items-center justify-between px-4 py-3">
-            <div className="text-[11px] text-white/50">
+            <div className="text-[11px] text-muted-foreground">
               {second.productCount} products
             </div>
-            <div className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-white/70">
+            <div className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
               Open
             </div>
           </div>
         </div>
       ) : null}
 
-      <div className="absolute bottom-0 left-0 z-30 w-[86%] overflow-hidden rounded-[1.6rem] border border-white/15 bg-[#0c1324] shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)]">
+      <div className="absolute bottom-0 left-0 z-30 w-[86%] overflow-hidden rounded-[1.6rem] border border-border bg-background shadow-[0_36px_100px_-24px_rgba(0,0,0,0.9)]">
         <div className="relative h-40 overflow-hidden">
           <PreviewArt storefront={featured} />
           <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/35 px-2 py-1 text-[10px] font-medium text-white backdrop-blur">
-              <SparklesIcon size={12} className="text-blue-300" />
+            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[10px] font-medium text-foreground backdrop-blur">
+              <SparklesIcon size={12} className="text-blue-600 dark:text-blue-600 dark:text-blue-400" />
               Featured storefront
             </div>
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2 py-1 text-[10px] font-medium text-white backdrop-blur">
+            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[10px] font-medium text-foreground backdrop-blur">
               <PackageIcon size={12} />
               {featured.productCount}
             </div>
           </div>
           <div className="absolute inset-x-4 bottom-3 rounded-xl bg-slate-950/80 px-3 py-2 backdrop-blur">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-white/55">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
               {featured.vendor?.businessName || 'Independent vendor'}
             </div>
-            <div className="mt-0.5 text-lg font-semibold text-white">
+            <div className="mt-0.5 text-lg font-semibold text-foreground">
               {featured.name}
             </div>
           </div>
         </div>
         <div className="flex items-center justify-between px-4 py-3.5">
-          <div className="inline-flex items-center gap-1.5 text-[11px] text-white/55">
+          <div className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <StoreIcon size={14} />
             {featured.productCount} products
           </div>
           <Link
             href={`/store/${featured.slug}`}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-300 transition-colors hover:text-blue-200"
+            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-600 dark:text-blue-400 transition-colors hover:text-blue-200"
           >
             Visit
             <ArrowUpRightIcon size={14} />
@@ -365,7 +365,7 @@ export function PublicStorefrontsListing({
     <div className="min-h-screen bg-background text-foreground">
       <PublicNavbar onDark />
 
-      <section className="relative overflow-hidden border-b border-white/10 bg-[#05070d] text-white">
+      <section className="relative overflow-hidden border-b border-border bg-card text-foreground">
         <div
           className="pointer-events-none absolute inset-0 opacity-60"
           style={STOREFRONT_PATTERN_STYLE}
@@ -374,25 +374,25 @@ export function PublicStorefrontsListing({
 
         <div className="relative mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-28 sm:px-6 sm:pb-20 sm:pt-36 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:px-8">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-blue-300">
+            <div className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-blue-600 dark:text-blue-600 dark:text-blue-400">
               <StoreIcon size={14} />
-              The 85Gifts marketplace
+              The storefront marketplace
             </div>
 
             <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.6rem]">
               Gifts worth giving,
-              <span className="block text-blue-400">
+              <span className="block text-blue-600 dark:text-blue-400">
                 from makers worth knowing.
               </span>
             </h1>
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Explore independent storefronts curated by trusted vendors. Find
               something thoughtful, choose your options, and check out securely.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
               <div className="inline-flex items-center gap-1.5">
-                <StoreIcon size={14} className="text-blue-400" />
+                <StoreIcon size={14} className="text-blue-600 dark:text-blue-400" />
                 {heroTotal}{' '}
                 {heroTotal === 1 ? 'storefront' : 'storefronts'} live
               </div>
@@ -416,7 +416,7 @@ export function PublicStorefrontsListing({
         className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
       >
         <div className="border-b pb-5">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-blue-600 dark:text-blue-600 dark:text-blue-400">
             Browse the marketplace
           </p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -472,7 +472,7 @@ export function PublicStorefrontsListing({
               <button
                 type="submit"
                 aria-label="Search"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <span className="hidden sm:inline">Search</span>
                 <SearchIcon size={16} className="sm:hidden" />
@@ -483,7 +483,7 @@ export function PublicStorefrontsListing({
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-muted-foreground">
                 <SearchIcon
                   size={12}
-                  className="text-blue-600 dark:text-blue-400"
+                  className="text-blue-600 dark:text-blue-600 dark:text-blue-400"
                 />
                 <span>Showing results for</span>
                 <span className="font-medium text-foreground">“{search}”</span>
@@ -495,7 +495,7 @@ export function PublicStorefrontsListing({
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="font-medium text-blue-600 transition-colors hover:underline dark:text-blue-400"
+                  className="font-medium text-blue-600 transition-colors hover:underline dark:text-blue-600 dark:text-blue-400"
                 >
                   Clear
                 </button>
@@ -544,7 +544,7 @@ export function PublicStorefrontsListing({
                     <SelectItem
                       key={option.value}
                       value={option.value}
-                      className="py-2 pl-2.5 pr-8 text-xs data-[state=checked]:bg-blue-500/10 data-[state=checked]:font-semibold data-[state=checked]:text-blue-700 focus:bg-blue-500/10 focus:text-foreground dark:data-[state=checked]:text-blue-300"
+                      className="py-2 pl-2.5 pr-8 text-xs data-[state=checked]:bg-blue-500/10 data-[state=checked]:font-semibold data-[state=checked]:text-blue-700 focus:bg-blue-500/10 focus:text-foreground dark:data-[state=checked]:text-blue-600 dark:text-blue-600 dark:text-blue-400"
                     >
                       {option.label}
                     </SelectItem>
@@ -663,7 +663,7 @@ export function PublicStorefrontsListing({
           </div>
           <Link
             href="/login?tab=signup"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-500"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-foreground transition-colors hover:bg-blue-500"
           >
             Start selling
             <ArrowUpRightIcon size={16} />
