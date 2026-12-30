@@ -41,16 +41,128 @@ const jobs = [
   },
 ]
 
+const catalogRequest = `GET /v1/catalog/products?limit=1
+Authorization: Bearer 85g_your_key_here`
+
+const catalogResponse = `{
+  "success": true,
+  "data": {
+    "products": [
+      {
+        "id": "cotton-tee-a1b2c3",
+        "name": "Cotton Tee",
+        "description": "Soft cotton tee",
+        "category": { "id": "66e0c0ffee12ab34cd56ef78", "name": "Apparel" },
+        "images": ["https://cdn.example.com/tee.jpg"],
+        "tags": ["apparel"],
+        "wholesalePrice": 5000,
+        "currency": "NGN",
+        "availability": "available",
+        "variants": [
+          {
+            "sku": "TEE-XL-BLK",
+            "size": "XL",
+            "color": "Black",
+            "images": [],
+            "wholesalePrice": 5500
+          }
+        ],
+        "createdAt": "2026-12-08T10:00:00.000Z",
+        "updatedAt": "2026-12-08T10:00:00.000Z"
+      }
+    ],
+    "pagination": { "page": 1, "limit": 1, "total": 1, "pages": 1 }
+  }
+}`
+
+const orderRequest = `{
+  "reference": "SHOP-1042",
+  "recipient": {
+    "name": "Ada Okonkwo",
+    "email": "ada@example.com",
+    "phone": "08012345678"
+  },
+  "deliveryAddress": {
+    "line1": "10 Example Street",
+    "city": "Ikeja",
+    "state": "Lagos"
+  },
+  "items": [
+    {
+      "productId": "cotton-tee-a1b2c3",
+      "variantSku": "TEE-XL-BLK",
+      "quantity": 2
+    }
+  ]
+}`
+
+const orderResponse = `{
+  "success": true,
+  "data": {
+    "order": {
+      "id": "ORD-MXNGXC28-VHVGQI",
+      "reference": "SHOP-1042",
+      "status": "pending",
+      "paymentStatus": "paid",
+      "currency": "NGN",
+      "items": [
+        {
+          "productId": "cotton-tee-a1b2c3",
+          "name": "Cotton Tee",
+          "variantSku": "TEE-XL-BLK",
+          "variantLabel": "XL / Black",
+          "quantity": 2,
+          "unitPrice": 5500,
+          "totalPrice": 11000
+        }
+      ],
+      "subtotal": 11000,
+      "totalAmount": 11000,
+      "recipient": {
+        "name": "Ada Okonkwo",
+        "email": "ada@example.com",
+        "phone": "08012345678"
+      },
+      "deliveryAddress": {
+        "line1": "10 Example Street",
+        "city": "Ikeja",
+        "state": "Lagos"
+      },
+      "cancellable": true,
+      "shipment": null,
+      "paidAt": "2026-12-29T10:00:00.000Z",
+      "cancelledAt": null,
+      "refundedAt": null,
+      "createdAt": "2026-12-29T10:00:00.000Z",
+      "updatedAt": "2026-12-29T10:00:00.000Z"
+    },
+    "replayed": false
+  }
+}`
+
+function SampleBlock({ label, code }: { label: string; code: string }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border bg-background">
+      <p className="border-b px-4 py-2 text-xs font-medium text-muted-foreground">
+        {label}
+      </p>
+      <pre className="overflow-x-auto p-4 text-xs leading-relaxed">
+        <code>{code}</code>
+      </pre>
+    </div>
+  )
+}
+
 const faqs = [
   {
     question: "What is the OmniFlow85 product API?",
     answer:
-      "It is a product API for sellers. Your own system can read a shared gift and product catalog, place an order for your customer, and let OmniFlow85 ship it. This is the first product API in Africa.",
+      "It is a dropshipping product API for sellers. Your own system can read a shared gift and product catalog, place an order for your customer, and let OmniFlow85 ship it. This is the first product API in Africa.",
   },
   {
     question: "Who is the product API for?",
     answer:
-      "It is for vendors and developers who already sell somewhere else, such as a website, an app, or a social shop, and want products, pricing, and delivery handled through one API.",
+      "It is for dropshippers, vendors, and developers who already sell somewhere else, such as a website, an app, or a social shop, and want products, pricing, and delivery handled through one API.",
   },
   {
     question: "How do I get an API key?",
@@ -61,6 +173,11 @@ const faqs = [
     question: "Who pays for an API order?",
     answer:
       "Your customer pays you, at the price you set. When your server places the order, the wholesale total is taken from the money you added to your wallet. Delivery is included.",
+  },
+  {
+    question: "Can I use this API for dropshipping in Nigeria and across Africa?",
+    answer:
+      "Yes. List the catalog in your own shop, collect payment from your customer, then place the wholesale order through the API. OmniFlow85 ships the parcel to the address you send.",
   },
   {
     question: "Can I call the API from a website in the browser?",
@@ -86,9 +203,10 @@ export function PublicDeveloperPage() {
             The first product API in Africa
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            OmniFlow85 gives your business a simple product API. Read a wholesale
-            catalog, place an order for your customer, and we ship it. You keep
-            the relationship with the buyer. We handle the products and the delivery.
+            OmniFlow85 gives your business a simple dropshipping API. Read a
+            wholesale catalog, place an order for your customer, and we ship it.
+            You keep the relationship with the buyer. We handle the products and
+            the delivery.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -104,6 +222,22 @@ export function PublicDeveloperPage() {
               See how it works
             </a>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl px-4 pb-16 sm:px-6 lg:px-8">
+          <h2 className="text-3xl font-bold">Dropshipping with one product API</h2>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            Dropshipping in Africa usually means juggling suppliers, stock, and
+            delivery by hand. This API puts that work in one place. You sell on
+            your own website, app, or social shop. Your server reads the
+            wholesale catalog, places the order, and OmniFlow85 delivers it to
+            your customer in Nigeria.
+          </p>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            You set the retail price. Your customer pays you. The API charges
+            the wholesale cost to your funded wallet, and the margin stays with
+            you. That is the whole dropshipping loop: list, sell, order, ship.
+          </p>
         </section>
 
         <section className="border-y bg-muted/40">
@@ -213,6 +347,39 @@ export function PublicDeveloperPage() {
                 pending to shipped to delivered, and the tracking number appears
                 once the parcel is dispatched.
               </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
+          <h2 className="text-3xl font-bold">Sample requests and responses</h2>
+          <p className="mt-3 max-w-2xl text-muted-foreground">
+            These samples show the two calls a dropshipping shop uses most:
+            reading a product, then placing the order after your customer pays.
+          </p>
+
+          <div className="mt-10 space-y-4">
+            <h3 className="text-xl font-semibold">Read the catalog</h3>
+            <p className="text-sm text-muted-foreground">
+              <code>GET /v1/catalog/products</code> needs the{" "}
+              <code>catalog:read</code> scope. Prices are wholesale prices in naira.
+            </p>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <SampleBlock label="Request" code={catalogRequest} />
+              <SampleBlock label="Response" code={catalogResponse} />
+            </div>
+          </div>
+
+          <div className="mt-10 space-y-4">
+            <h3 className="text-xl font-semibold">Place a dropshipping order</h3>
+            <p className="text-sm text-muted-foreground">
+              <code>POST /v1/orders</code> needs the <code>orders:write</code>{" "}
+              scope. Send your own reference, your customer, and the delivery
+              address. The wholesale total is taken from the wallet.
+            </p>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <SampleBlock label="Request JSON" code={orderRequest} />
+              <SampleBlock label="Response JSON" code={orderResponse} />
             </div>
           </div>
         </section>
