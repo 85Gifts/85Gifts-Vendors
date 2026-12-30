@@ -295,8 +295,8 @@ export default function LandingPage() {
             The first product API in Africa
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Read the wholesale catalog from your own system, place an order for
-            your customer, and let OmniFlow85 ship it. One key. A few simple calls.
+            Dropship from a wholesale catalog. Read products from your own
+            system, place an order for your customer, and let OmniFlow85 ship it.
           </p>
           <Link
             href="/developer"
